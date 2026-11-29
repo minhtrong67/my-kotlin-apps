@@ -229,7 +229,7 @@ private fun DonutChart(slices: List<Stats.Slice>, selected: Int?, onSelect: (Int
                 val dx = tap.x - c.x
                 val dy = tap.y - c.y
                 val r = hypot(dx, dy)
-                val outer = size.minDimension / 2f
+                val outer = minOf(size.width, size.height) / 2f
                 if (r < outer * 0.5f || r > outer) { onSelect(null); return@detectTapGestures }
                 // Góc tính từ đỉnh (12 giờ) theo chiều kim đồng hồ.
                 var deg = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f

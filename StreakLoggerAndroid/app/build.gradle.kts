@@ -1,8 +1,50 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.services)
 }
+
+// Bảo mật khóa Firebase: giữ giá trị trong .env (không commit). Nếu chưa có app/google-services.json,
+// sinh nó từ ../.env trước khi plugin google-services chạy.
+val googleServicesFile = file("google-services.json")
+val envFile = rootProject.file(".env")
+if (!googleServicesFile.exists() && envFile.exists()) {
+    val env = envFile.readLines().map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") && "=" in it }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim().trim('"') }
+    fun req(key: String) = env[key]?.takeIf { it.isNotEmpty() } ?: error("Thiếu $key trong .env")
+    googleServicesFile.writeText(
+        """
+        {
+          "project_info": {
+            "project_number": "${req("FIREBASE_PROJECT_NUMBER")}",
+            "project_id": "${req("FIREBASE_PROJECT_ID")}",
+            "storage_bucket": "${req("FIREBASE_STORAGE_BUCKET")}"
+          },
+          "client": [{
+            "client_info": {
+              "mobilesdk_app_id": "${req("FIREBASE_ANDROID_APP_ID")}",
+              "android_client_info": { "package_name": "com.minhtrong67.streaklogger" }
+            },
+            "oauth_client": [{ "client_id": "${req("FIREBASE_WEB_CLIENT_ID")}", "client_type": 3 }],
+            "api_key": [{ "current_key": "${req("FIREBASE_API_KEY")}" }],
+            "services": { "appinvite_service": { "other_platform_oauth_client": [{ "client_id": "${req("FIREBASE_WEB_CLIENT_ID")}", "client_type": 3 }] } }
+          }],
+          "configuration_version": "1"
+        }
+        """.trimIndent(),
+    )
+}
+
+// Ký bản release: nếu có keystore.properties (không commit) thì ký bằng keystore riêng của bạn;
+// nếu chưa có thì ký bằng debug keystore để APK luôn cài được lên điện thoại (dùng cho thử nghiệm cá nhân).
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseKeystore = keystoreProps.getProperty("storeFile") != null
 
 android {
     namespace = "com.minhtrong67.streaklogger"
@@ -19,8 +61,20 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        create("release") {
+            if (hasReleaseKeystore) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

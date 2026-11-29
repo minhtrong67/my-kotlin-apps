@@ -57,7 +57,7 @@ sealed interface AuthState {
 sealed interface SignInUi {
     data object Idle : SignInUi
     data object Loading : SignInUi
-    data class Error(@StringRes val res: Int) : SignInUi
+    data class Error(@StringRes val res: Int, val detail: String? = null) : SignInUi
 }
 
 private fun CreationExtras.container(): AppContainer = (this[APPLICATION_KEY] as StreakLoggerApp).container
@@ -89,6 +89,7 @@ class SessionViewModel(private val container: AppContainer) : ViewModel() {
                         SignInResult.Reason.NOT_ALLOWED -> R.string.auth_errors_not_allowed
                         SignInResult.Reason.GENERIC -> R.string.auth_errors_generic
                     },
+                    r.detail,
                 )
             }
         }

@@ -1,6 +1,8 @@
 package com.minhtrong67.streaklogger.data
 
 import android.content.Context
+import android.util.Log
+import com.minhtrong67.streaklogger.R
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -26,7 +28,7 @@ data class SessionUser(val uid: String, val displayName: String?, val email: Str
 sealed interface SignInResult {
     data object Success : SignInResult
     data object Cancelled : SignInResult
-    data class Failure(val reason: Reason) : SignInResult
+    data class Failure(val reason: Reason, val detail: String? = null) : SignInResult
     enum class Reason { NETWORK, NOT_CONFIGURED, NOT_ALLOWED, GENERIC }
 }
 
@@ -46,9 +48,9 @@ class AuthRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()
      * Web client ID lấy từ `default_web_client_id`, tài nguyên do plugin google-services sinh ra từ google-services.json.
      */
     suspend fun signInWithGoogle(activityContext: Context): SignInResult {
-        val resId = activityContext.resources.getIdentifier("default_web_client_id", "string", activityContext.packageName)
-        if (resId == 0) return SignInResult.Failure(SignInResult.Reason.NOT_CONFIGURED)
-        val webClientId = activityContext.getString(resId)
+        // Tham chiếu trực tiếp (không dùng getIdentifier) để bộ rút gọn tài nguyên của bản release không xóa mất chuỗi này.
+        val webClientId = activityContext.getString(R.string.default_web_client_id)
+        if (webClientId.isBlank()) return SignInResult.Failure(SignInResult.Reason.NOT_CONFIGURED)
 
         return try {
             val request = GetCredentialRequest.Builder()
@@ -65,18 +67,22 @@ class AuthRepository(private val auth: FirebaseAuth = FirebaseAuth.getInstance()
             }
         } catch (_: GetCredentialCancellationException) {
             SignInResult.Cancelled
-        } catch (_: NoCredentialException) {
-            SignInResult.Failure(SignInResult.Reason.GENERIC)
-        } catch (_: GetCredentialException) {
-            SignInResult.Failure(SignInResult.Reason.GENERIC)
-        } catch (_: GoogleIdTokenParsingException) {
-            SignInResult.Failure(SignInResult.Reason.GENERIC)
-        } catch (_: FirebaseNetworkException) {
-            SignInResult.Failure(SignInResult.Reason.NETWORK)
+        } catch (e: GetCredentialException) {
+            // NoCredentialException thường nghĩa là chưa có client OAuth Android (SHA-1 chưa đăng ký / google-services.json cũ).
+            failure(SignInResult.Reason.GENERIC, e)
+        } catch (e: GoogleIdTokenParsingException) {
+            failure(SignInResult.Reason.GENERIC, e)
+        } catch (e: FirebaseNetworkException) {
+            failure(SignInResult.Reason.NETWORK, e)
         } catch (e: FirebaseAuthException) {
-            if (e.errorCode == "ERROR_OPERATION_NOT_ALLOWED") SignInResult.Failure(SignInResult.Reason.NOT_ALLOWED)
-            else SignInResult.Failure(SignInResult.Reason.GENERIC)
+            failure(if (e.errorCode == "ERROR_OPERATION_NOT_ALLOWED") SignInResult.Reason.NOT_ALLOWED else SignInResult.Reason.GENERIC, e)
         }
+    }
+
+    private fun failure(reason: SignInResult.Reason, e: Exception): SignInResult.Failure {
+        Log.e("StreakLogger", "Google sign-in failed", e)
+        val code = (e as? FirebaseAuthException)?.errorCode ?: (e as? GetCredentialException)?.type
+        return SignInResult.Failure(reason, listOfNotNull(e.javaClass.simpleName, code, e.message).joinToString(" | "))
     }
 
     suspend fun signOut(context: Context) {

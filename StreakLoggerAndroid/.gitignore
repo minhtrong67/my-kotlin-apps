@@ -13,3 +13,8 @@ app/google-services.json
 *.jks
 *.keystore
 node_modules/
+
+# Khóa Firebase
+.env
+app/google-services.json
+keystore.properties

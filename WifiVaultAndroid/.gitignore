@@ -1,0 +1,18 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+# Cấu hình Firebase / bí mật — không bao giờ commit
+.env
+.env.*
+!.env.example
+google-services.json
+app/google-services.json
+*.jks
+*.keystore

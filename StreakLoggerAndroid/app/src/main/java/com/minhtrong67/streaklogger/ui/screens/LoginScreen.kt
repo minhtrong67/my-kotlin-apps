@@ -107,11 +107,17 @@ fun LoginScreen(session: SessionViewModel) {
                         }
                     }
                     AnimatedVisibility(state is SignInUi.Error) {
-                        val res = (state as? SignInUi.Error)?.res
+                        val err = state as? SignInUi.Error
+                        val res = err?.res
+                        val detail = err?.detail
                         if (res != null) Surface(shape = MaterialTheme.shapes.medium, color = cs.errorContainer, contentColor = cs.onErrorContainer) {
                             Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 LIcon(R.drawable.ic_circle_alert, size = 20.dp)
-                                Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+                                Column {
+                                    Text(stringResource(res), style = MaterialTheme.typography.bodyMedium)
+                                    // Mã lỗi kỹ thuật giúp chẩn đoán cấu hình Firebase/SHA-1.
+                                    if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                                }
                             }
                         }
                     }
