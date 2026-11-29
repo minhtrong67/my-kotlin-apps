@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# Chứa khóa dự án Firebase của bạn: không đưa lên repo công khai.
+app/google-services.json
+*.jks
+*.keystore
+node_modules/

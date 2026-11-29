@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_config_missing_android">Chưa cấu hình Firebase cho bản build này. Hãy thêm google-services.json và bật đăng nhập Google (xem README).</string>
+    <string name="settings_material_you">Material You (theo hình nền)</string>
+    <string name="settings_import_hint_android">Hỗ trợ tệp .csv và .json; dòng trùng sẽ được ghi đè.</string>
+    <string name="settings_export_all_hint_android">JSON gồm cả mốc thời gian. CSV gồm toàn bộ mục nhật ký.</string>
+    <string name="time_streak_seconds">giây</string>
+</resources>

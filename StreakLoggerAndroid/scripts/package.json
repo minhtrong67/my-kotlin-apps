@@ -1,0 +1,7 @@
+{
+  "name": "streak-logger-android-generators",
+  "private": true,
+  "type": "module",
+  "description": "Sinh bảng màu, chuỗi song ngữ và icon từ cùng nguồn với bản web (xem README).",
+  "devDependencies": { "@material/material-color-utilities": "0.4.0", "esbuild": "*", "lucide-static": "*" }
+}

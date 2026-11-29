@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_config_missing_android">Firebase is not configured for this build. Add google-services.json and enable Google sign-in (see README).</string>
+    <string name="settings_material_you">Material You (wallpaper)</string>
+    <string name="settings_import_hint_android">Supports .csv and .json files; duplicate rows are overwritten.</string>
+    <string name="settings_export_all_hint_android">JSON includes the time milestone. CSV contains every streak entry.</string>
+    <string name="time_streak_seconds">seconds</string>
+</resources>
