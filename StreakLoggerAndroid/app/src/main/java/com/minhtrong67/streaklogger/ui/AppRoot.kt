@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -103,8 +107,10 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
     val context = LocalContext.current
     val data: DataViewModel = viewModel(factory = AppViewModelFactory)
     val settingsVm: SettingsViewModel = viewModel(factory = AppViewModelFactory)
-    var tabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val tab = Tab.entries[tabIndex]
+    // Vuốt ngang để chuyển màn hình; bấm thanh điều hướng cũng cuộn mượt tới trang tương ứng.
+    val pagerState = rememberPagerState(initialPage = 0) { Tab.entries.size }
+    val scope = rememberCoroutineScope()
+    val tabIndex = pagerState.currentPage
     val journalState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     var lastKind by remember { mutableStateOf(MessageKind.INFO) }
@@ -118,7 +124,7 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
             snackbar.showSnackbar(context.getString(msg.res, *msg.args.toTypedArray()))
         }
     }
-    BackHandler(enabled = tab != Tab.STREAK) { tabIndex = 0 }
+    BackHandler(enabled = tabIndex != 0) { scope.launch { pagerState.animateScrollToPage(0) } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -148,7 +154,7 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
                 NavigationBar {
                     Tab.entries.forEachIndexed { i, t ->
                         NavigationBarItem(
-                            selected = tabIndex == i, onClick = { tabIndex = i },
+                            selected = tabIndex == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } },
                             icon = { LIcon(t.icon) }, label = { Text(stringResource(t.short), maxLines = 1) },
                             alwaysShowLabel = true,
                         )
@@ -157,14 +163,10 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
             }
         },
     ) { padding ->
-        AnimatedContent(
-            targetState = tabIndex,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-            transitionSpec = {
-                val dir = if (targetState > initialState) 1 else -1
-                (slideInHorizontally { it / 8 * dir } + fadeIn()) togetherWith (slideOutHorizontally { -it / 8 * dir } + fadeOut())
-            },
-            label = "tabs",
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()).fillMaxSize(),
+            key = { it },
         ) { index ->
             when (Tab.entries[index]) {
                 Tab.STREAK -> TimeStreakScreen(data)

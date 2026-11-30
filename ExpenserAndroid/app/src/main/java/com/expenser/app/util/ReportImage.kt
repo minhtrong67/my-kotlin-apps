@@ -74,25 +74,25 @@ object ReportImage {
     private fun layout(c: Canvas?, d: ReportData, extra: Float): Float {
         c?.drawColor(BG)
         // ---------- header ----------
-        val headerH = 260f
+        val headerH = 300f
         if (c != null) {
             val g = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, 0f, W.toFloat(), headerH, intArrayOf(H1, H2, H3), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP) }
             c.drawRect(0f, 0f, W.toFloat(), headerH + 40f, g)
             c.drawCircle(W - 90f, 30f, 170f, fill(0x22FFFFFF))
-            c.drawCircle(W - 260f, headerH - 10f, 100f, fill(0x16FFFFFF))
+            c.drawCircle(W - 250f, headerH - 40f, 100f, fill(0x16FFFFFF))
             c.drawRoundRect(RectF(M, 44f, M + 64f, 108f), 20f, 20f, fill(0x33FFFFFF))
             c.drawText("₫", M + 32f, 90f, p(0xFFFFFFFF.toInt(), 40f, true, Paint.Align.CENTER))
             c.drawText(d.appName, M + 84f, 88f, p(0xFFFFFFFF.toInt(), 34f, true))
             c.drawText(d.generated, W - M, 88f, p(0xBBFFFFFF.toInt(), 24f, false, Paint.Align.RIGHT))
-            c.drawText(d.title, M, 176f, p(0xFFFFFFFF.toInt(), 54f, true))
-            c.drawText(d.period, M, 222f, p(0xCCFFFFFF.toInt(), 30f))
+            c.drawText(d.title, M, 188f, p(0xFFFFFFFF.toInt(), 56f, true))
+            c.drawText(d.period, M, 238f, p(0xDDFFFFFF.toInt(), 30f))
         }
-        var y = headerH - 36f
+        var y = headerH - 30f
 
         // ---------- totals ----------
         val gap = 18f
         val cw = (W - 2 * M - 2 * gap) / 3f
-        val ch = 150f
+        val ch = 140f
         listOf(
             Triple(d.incomeLabel, d.incomeText, d.incomeColor),
             Triple(d.expenseLabel, d.expenseText, d.expenseColor),
@@ -102,18 +102,18 @@ object ReportImage {
             card(c, l, y, l + cw, y + ch)
             if (c != null) {
                 c.drawRoundRect(RectF(l + 22f, y + 26f, l + 32f, y + 54f), 5f, 5f, fill(color))
-                c.drawText(fit(label, p(MUTED, 24f, true), cw - 70f), l + 42f, y + 50f, p(MUTED, 24f, true))
+                c.drawText(fit(label, p(MUTED, 24f, true), cw - 70f), l + 42f, y + 52f, p(MUTED, 24f, true))
                 var size = 38f
                 val vp = p(color, size, true)
                 while (vp.measureText(value) > cw - 40f && size > 20f) { size -= 2f; vp.textSize = size }
-                c.drawText(value, l + 22f, y + 112f, vp)
+                c.drawText(value, l + 22f, y + 106f, vp)
             }
         }
-        y += ch + 24f + extra
+        y += ch + 28f + extra
 
         // ---------- top categories ----------
         val tw = (W - 2 * M - gap) / 2f
-        val th = 172f
+        val th = 176f
         listOf(Triple(d.topExpenseTitle, d.topExpense, d.expenseColor), Triple(d.topIncomeTitle, d.topIncome, d.incomeColor)).forEachIndexed { i, (title, s, color) ->
             val l = M + i * (tw + gap)
             card(c, l, y, l + tw, y + th)
@@ -132,7 +132,7 @@ object ReportImage {
                 }
             }
         }
-        y += th + 30f + extra
+        y += th + 36f + extra
 
         y = section(c, d.expense, d.expenseColor, d.emptyText, y)
         y += extra
@@ -156,14 +156,18 @@ object ReportImage {
         y += 64f
         val inner = W - 2 * M
         val slices = s.slices.filter { it.value > 0 }.take(6)
-        val cardH = 410f
+        val rows = (slices.size + 1) / 2
+        val gapC = 14f
+        val chh = 124f
+        val gridH = rows * chh + (rows - 1) * gapC
+        val cardH = maxOf(330f, gridH + 56f)
         card(c, M, y, M + inner, y + cardH)
         if (slices.isEmpty()) {
             c?.drawText(emptyText, W / 2f, y + cardH / 2f + 10f, p(MUTED, 28f, false, Paint.Align.CENTER))
             return y + cardH + 16f
         }
         if (c != null) {
-            val cx = M + 24f + 150f; val cy = y + cardH / 2f; val r = 104f; val stroke = 50f
+            val cx = M + 24f + 150f; val cy = y + cardH / 2f; val r = 106f; val stroke = 52f
             val rect = RectF(cx - r, cy - r, cx + r, cy + r)
             val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke }
             val total = slices.sumOf { it.value }.toFloat()
@@ -185,27 +189,31 @@ object ReportImage {
                 }
                 a += sweep
             }
-            c.drawText(s.centerLabel, cx, cy - 4f, p(MUTED, 21f, false, Paint.Align.CENTER))
-            c.drawText(s.centerValue, cx, cy + 30f, p(INK, 30f, true, Paint.Align.CENTER))
+            c.drawText(fit(s.centerLabel, p(MUTED, 21f), 110f), cx, cy - 6f, p(MUTED, 21f, false, Paint.Align.CENTER))
+            val cvp = p(INK, 30f, true, Paint.Align.CENTER)
+            while (cvp.measureText(s.centerValue) > 120f && cvp.textSize > 18f) cvp.textSize -= 1f
+            c.drawText(s.centerValue, cx, cy + 30f, cvp)
         }
-        // stat cards
-        val left = M + 24f + 300f + 8f
-        val gap = 12f
-        val cw = (M + inner - 24f - left - gap) / 2f
-        val chh = (cardH - 48f - 2 * gap) / 3f
+        // stat cards: a 2-column grid, vertically centred next to the donut
+        val left = M + 24f + 300f + 12f
+        val cw = (M + inner - 24f - left - 14f) / 2f
+        val gridTop = y + (cardH - gridH) / 2f
         slices.forEachIndexed { i, sl ->
             val col = i % 2; val row = i / 2
-            val l = left + col * (cw + gap); val t = y + 24f + row * (chh + gap)
+            val l = left + col * (cw + 14f); val t = gridTop + row * (chh + gapC)
             if (c != null) {
                 c.drawRoundRect(RectF(l, t, l + cw, t + chh), 22f, 22f, fill(alpha(sl.color, 0x14)))
-                c.drawCircle(l + 24f, t + 30f, 9f, fill(sl.color))
-                c.drawText("${sl.pct}%", l + cw - 18f, t + 38f, p(sl.color, 22f, true, Paint.Align.RIGHT))
-                c.drawText(fit(sl.label, p(INK, 24f, true), cw - 110f), l + 44f, t + 38f, p(INK, 24f, true))
-                var size = 27f
+                c.drawCircle(l + 24f, t + 32f, 9f, fill(sl.color))
+                val pctPaint = p(sl.color, 22f, true, Paint.Align.RIGHT)
+                val pctW = pctPaint.measureText("${sl.pct}%")
+                c.drawText("${sl.pct}%", l + cw - 18f, t + 40f, pctPaint)
+                val labelPaint = p(INK, 24f, true)
+                c.drawText(fit(sl.label, labelPaint, cw - 44f - 18f - pctW - 12f), l + 44f, t + 40f, labelPaint)
+                var size = 28f
                 val vp = p(INK, size, true)
                 while (vp.measureText(sl.valueText) > cw - 36f && size > 18f) { size -= 1f; vp.textSize = size }
-                c.drawText(sl.valueText, l + 18f, t + 78f, vp)
-                val bl = l + 18f; val br = l + cw - 18f; val bt = t + chh - 18f
+                c.drawText(sl.valueText, l + 18f, t + 82f, vp)
+                val bl = l + 18f; val br = l + cw - 18f; val bt = t + chh - 24f
                 c.drawRoundRect(RectF(bl, bt, br, bt + 8f), 4f, 4f, fill(alpha(sl.color, 0x2A)))
                 c.drawRoundRect(RectF(bl, bt, bl + (br - bl) * (sl.pct / 100f).coerceIn(0.02f, 1f), bt + 8f), 4f, 4f, fill(sl.color))
             }

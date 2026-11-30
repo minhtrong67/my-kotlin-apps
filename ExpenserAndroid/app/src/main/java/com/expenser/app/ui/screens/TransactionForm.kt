@@ -145,15 +145,15 @@ fun TransactionFormDialog(request: TxFormRequest, vm: MainViewModel, onDismiss: 
                 val chips = quick.mapNotNull { (catId, amt) -> categories.firstOrNull { it.id == catId }?.let { Triple(catId, amt, it) } }
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(chips.filterIndexed { i, _ -> i % 2 == 0 }, chips.filterIndexed { i, _ -> i % 2 == 1 }).forEach { rowChips ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 rowChips.forEach { (catId, amt, cat) ->
                                     Surface(
                                         onClick = { categoryId = catId; amount = amt.toString(); date = System.currentTimeMillis() },
-                                        shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                                        shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f),
                                     ) {
-                                        Text("${cat.emoji} ${cat.name} · ${Format.shortK(amt)}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        Text("${cat.emoji} ${cat.name} · ${Format.shortK(amt)}", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, color = MaterialTheme.colorScheme.onSecondaryContainer)
                                     }
                                 }
                             }

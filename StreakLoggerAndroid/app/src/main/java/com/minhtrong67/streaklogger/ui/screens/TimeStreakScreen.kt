@@ -89,7 +89,6 @@ fun TimeStreakScreen(data: DataViewModel, modifier: Modifier = Modifier) {
 
     ScreenScaffold(
         title = stringResource(R.string.time_streak_title),
-        subtitle = stringResource(R.string.time_streak_subtitle),
         modifier = modifier,
     ) { padding ->
         LazyColumn(
@@ -262,7 +261,6 @@ private fun StreakFormSheet(initial: TimeStreak?, onDismiss: () -> Unit, onSubmi
     FormSheet(
         title = stringResource(if (initial != null) R.string.time_streak_edit_title else R.string.time_streak_add_title),
         icon = R.drawable.ic_hourglass,
-        subtitle = stringResource(R.string.time_streak_subtitle),
         onDismiss = onDismiss,
         footer = {
             FormFooter(

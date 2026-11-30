@@ -17,6 +17,19 @@ Bản Android native của web app **Wifi Vault** (React + Firebase). Dùng **ch
 
 > Lần đầu mở, nếu thiếu `gradle-wrapper.jar`, Android Studio sẽ tự xử lý; hoặc chạy `gradle wrapper --gradle-version 8.13`.
 
+### Build bản release đã ký (`app-release.apk`)
+
+Chạy `./gradlew assembleRelease` → file nằm ở `app/build/outputs/apk/release/app-release.apk` (đã ký, cài thẳng được).
+- **Mặc định** (không khai báo gì): ký bằng **debug keystore** (`~/.android/debug.keystore`), nên SHA-1 chính là SHA-1 `debug` từ
+  `./gradlew signingReport`. Nếu bạn đã thêm SHA-1 này vào Firebase thì Google Sign-In chạy ngay. Phù hợp để dùng cá nhân.
+- **Keystore riêng** (khuyên dùng khi phát hành): tạo keystore, điền `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` trong `.env`,
+  rồi thêm SHA-1 của keystore đó vào Firebase:
+  ```
+  keytool -genkeypair -v -keystore wifivault-release.jks -alias wifivault -keyalg RSA -keysize 2048 -validity 10000
+  keytool -list -v -keystore wifivault-release.jks -alias wifivault   # xem SHA-1
+  ```
+  Nếu phát hành lên Google Play với Play App Signing, thêm cả SHA-1 *App signing key* trong Play Console.
+
 ### Về bảo mật
 `.env` giúp khoá/ID không bị đẩy lên Git, nhưng các giá trị này vẫn nằm trong APK khi build (Firebase API key vốn không phải bí mật tuyệt đối).
 Bảo vệ thật sự đến từ: **Firestore rules** theo từng user (đã có), **giới hạn API key** theo package + SHA-1 trong Google Cloud Console

@@ -13,6 +13,8 @@ val dotenv: Map<String, String> = rootProject.file(".env").takeIf { it.exists() 
         line.substringBefore("=").trim() to line.substringAfter("=").trim().removeSurrounding("\"").removeSurrounding("'")
     }
 
+fun envOrNull(key: String): String? = (dotenv[key] ?: System.getenv(key))?.takeIf { it.isNotBlank() }
+
 fun env(key: String): String =
     (dotenv[key] ?: System.getenv(key))?.takeIf { it.isNotBlank() }
         ?: throw GradleException("Thiếu $key. Tạo file .env ở thư mục gốc (xem .env.example) hoặc đặt biến môi trường $key.")
@@ -36,8 +38,24 @@ android {
         buildConfigField("String", "FIREBASE_WEB_CLIENT_ID", "\"${env("FIREBASE_WEB_CLIENT_ID")}\"")
     }
 
+    // Ký bản release để ra app-release.apk (không còn "unsigned").
+    // - Có KEYSTORE_FILE trong .env  → ký bằng keystore riêng của bạn.
+    // - Không có                     → ký bằng debug keystore (~/.android/debug.keystore), khớp SHA-1 `debug` đã đăng ký trong Firebase.
+    val hasReleaseKeystore = envOrNull("KEYSTORE_FILE") != null
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file(env("KEYSTORE_FILE"))
+                storePassword = env("KEYSTORE_PASSWORD")
+                keyAlias = env("KEY_ALIAS")
+                keyPassword = env("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

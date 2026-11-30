@@ -23,14 +23,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import com.minhtrong67.streaklogger.R
-import com.minhtrong67.streaklogger.data.AppFont
 import com.minhtrong67.streaklogger.data.AppSettings
 import com.minhtrong67.streaklogger.data.MATERIAL_YOU_KEY
 import com.minhtrong67.streaklogger.data.ThemeMode
@@ -65,22 +61,14 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-private val BeVietnamPro = FontFamily(
-    Font(R.font.be_vietnam_pro_regular, FontWeight.Normal),
-    Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
-)
-
-/** Chữ đậm hơn ở tiêu đề (tinh thần "emphasized" của Expressive) và áp font đã chọn cho mọi kiểu chữ. */
-private fun buildTypography(font: AppFont): Typography {
-    val family = if (font == AppFont.BE_VIETNAM_PRO) BeVietnamPro else FontFamily.Default
-    val base = Typography()
-    fun TextStyle.f(bold: Boolean = false) = copy(fontFamily = family, fontWeight = if (bold) FontWeight.Bold else fontWeight)
-    return Typography(
-        displayLarge = base.displayLarge.f(true), displayMedium = base.displayMedium.f(true), displaySmall = base.displaySmall.f(true),
-        headlineLarge = base.headlineLarge.f(true), headlineMedium = base.headlineMedium.f(true), headlineSmall = base.headlineSmall.f(true),
-        titleLarge = base.titleLarge.f(true), titleMedium = base.titleMedium.f(true), titleSmall = base.titleSmall.f(true),
-        bodyLarge = base.bodyLarge.f(), bodyMedium = base.bodyMedium.f(), bodySmall = base.bodySmall.f(),
-        labelLarge = base.labelLarge.f(true), labelMedium = base.labelMedium.f(true), labelSmall = base.labelSmall.f(true),
+/** Dùng font hệ thống của thiết bị; chỉ làm đậm hơn ở tiêu đề (tinh thần "emphasized" của Expressive). */
+private val AppTypography: Typography = Typography().let { base ->
+    fun TextStyle.bold() = copy(fontWeight = FontWeight.Bold)
+    base.copy(
+        displayLarge = base.displayLarge.bold(), displayMedium = base.displayMedium.bold(), displaySmall = base.displaySmall.bold(),
+        headlineLarge = base.headlineLarge.bold(), headlineMedium = base.headlineMedium.bold(), headlineSmall = base.headlineSmall.bold(),
+        titleLarge = base.titleLarge.bold(), titleMedium = base.titleMedium.bold(), titleSmall = base.titleSmall.bold(),
+        labelLarge = base.labelLarge.bold(), labelMedium = base.labelMedium.bold(), labelSmall = base.labelSmall.bold(),
     )
 }
 
@@ -102,7 +90,6 @@ fun StreakLoggerTheme(settings: AppSettings, content: @Composable () -> Unit) {
         else -> palette.light
     }
     val semantic = if (dark) palette.darkSemantic else palette.lightSemantic
-    val typography = remember(settings.font) { buildTypography(settings.font) }
 
     // Đồng bộ màu biểu tượng thanh trạng thái/điều hướng với chế độ sáng/tối ĐANG CHỌN trong app (không chỉ theo hệ thống).
     val view = LocalView.current
@@ -125,7 +112,7 @@ fun StreakLoggerTheme(settings: AppSettings, content: @Composable () -> Unit) {
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
             shapes = AppShapes,
-            typography = typography,
+            typography = AppTypography,
             content = content,
         )
     }

@@ -375,10 +375,14 @@ fun AccordionCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeRow(onEdit: (() -> Unit)?, onDelete: () -> Unit, modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp), content: @Composable () -> Unit) {
+    // The swipe state outlives recompositions (the row is keyed by item id), so it must call the *latest* callbacks;
+    // otherwise an item that was edited would open the form with its old data.
+    val currentEdit by rememberUpdatedState(onEdit)
+    val currentDelete by rememberUpdatedState(onDelete)
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
         when (v) {
-            SwipeToDismissBoxValue.StartToEnd -> { onEdit?.invoke(); false }
-            SwipeToDismissBoxValue.EndToStart -> { onDelete(); false }
+            SwipeToDismissBoxValue.StartToEnd -> { currentEdit?.invoke(); false }
+            SwipeToDismissBoxValue.EndToStart -> { currentDelete(); false }
             else -> false
         }
     })

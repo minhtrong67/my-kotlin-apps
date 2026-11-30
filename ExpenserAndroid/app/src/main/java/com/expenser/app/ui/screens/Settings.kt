@@ -111,8 +111,8 @@ fun SettingsScreen(vm: MainViewModel) {
     var confirmSignOut by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
 
-    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().takeIf { it.isNotBlank() }?.substringBefore('-')
-        ?: context.resources.configuration.locales[0].language.let { if (it == "en") "en" else "vi" }
+    // "system" = no per-app language set, so the app follows the phone's language.
+    val currentLang = AppCompatDelegate.getApplicationLocales().toLanguageTags().takeIf { it.isNotBlank() }?.substringBefore('-')?.let { if (it == "en") "en" else "vi" } ?: "system"
 
     // ---- export / import ----
     val labels = TxLabels(
@@ -189,7 +189,7 @@ fun SettingsScreen(vm: MainViewModel) {
             TextButton(onClick = { confirmReset = true }, contentPadding = PaddingValues(horizontal = 10.dp)) { Icon(Icons.Rounded.RestartAlt, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.settings_reset_btn), maxLines = 1) }
         }) {
             Label(stringResource(R.string.settings_language))
-            PillSegmented(listOf(Seg("vi", "Tiếng Việt"), Seg("en", "English")), currentLang, { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(it)) })
+            PillSegmented(listOf(Seg("system", stringResource(R.string.settings_mode_system)), Seg("vi", "Tiếng Việt"), Seg("en", "English")), currentLang, { AppCompatDelegate.setApplicationLocales(if (it == "system") LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(it)) })
             Label(stringResource(R.string.settings_mode))
             PillSegmented(listOf(Seg("light", stringResource(R.string.settings_mode_light), Icons.Rounded.LightMode), Seg("dark", stringResource(R.string.settings_mode_dark), Icons.Rounded.DarkMode), Seg("system", stringResource(R.string.settings_mode_system), Icons.Rounded.BrightnessAuto)), settings.themeMode, { vm.setThemeMode(it) })
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

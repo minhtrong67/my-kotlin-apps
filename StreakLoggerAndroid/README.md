@@ -23,10 +23,11 @@ Cần Android Studio mới nhất (hỗ trợ AGP 9.5, JDK 17+).
 | Màn hình | Có gì |
 |---|---|
 | Đăng nhập | Google qua Credential Manager (hộp chọn tài khoản của hệ thống) |
+| Chung | Vuốt ngang để chuyển giữa 4 màn hình, nút lên đầu trang ở danh sách dài |
 | Mốc thời gian | Số ngày lớn + năm/tháng/ngày/giờ/phút + giây nhảy realtime, đếm ngược nếu mốc ở tương lai, sao chép, sửa (có xác nhận), đặt lại |
 | Nhật ký | Nhóm theo ngày, tìm kiếm, lọc theo buổi và khoảng ngày, 4 kiểu sắp xếp, vuốt phải để sửa, vuốt trái để xóa, chạm để xem chi tiết |
 | Thống kê | Chọn năm, 4 chỉ số, 2 biểu đồ vành khuyên chạm được (theo tháng, theo buổi) |
-| Cài đặt | Sáng/Tối/Hệ thống, 19 màu chủ đề giống web + Material You (Android 12+), cỡ chữ, font (hệ thống / Be Vietnam Pro), ngôn ngữ Việt/Anh, nhập CSV/JSON, xuất CSV/JSON, khôi phục mặc định |
+| Cài đặt | Sáng/Tối/Hệ thống, 19 màu chủ đề giống web + Material You (Android 12+), cỡ chữ (dùng font hệ thống), ngôn ngữ Việt/Anh, nhập CSV/JSON, xuất CSV/JSON, khôi phục mặc định |
 
 Khác biệt có chủ đích so với web, do đặc thù di động:
 

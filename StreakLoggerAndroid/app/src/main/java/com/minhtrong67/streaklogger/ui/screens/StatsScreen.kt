@@ -6,6 +6,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import com.minhtrong67.streaklogger.ui.components.ScrollToTopButton
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,14 +88,18 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
     val streak = (streakLoad as? Load.Data)?.value
     val streakDays = streak?.let { DateTimes.computeElapsedParts(it.startAt, java.time.Instant.now(), java.time.ZoneId.systemDefault()) }
     val cs = MaterialTheme.colorScheme
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 2 } }
 
     ScreenScaffold(
         title = stringResource(R.string.stats_title),
-        subtitle = stringResource(R.string.stats_subtitle),
         modifier = modifier,
+        floatingActionButton = { ScrollToTopButton(showTop) { scope.launch { listState.animateScrollToItem(0) } } },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
+            state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -175,11 +188,12 @@ private fun StatTile(label: String, value: String, unit: String, container: Colo
 private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, name: @Composable (Stats.Slice) -> String) {
     var selected by remember(slices) { mutableStateOf<Int?>(null) }
     val sel = selected?.let { slices.getOrNull(it) }
+    val names = slices.map { name(it) }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                DonutChart(slices, selected, { selected = it }, Modifier.size(224.dp))
+                DonutChart(slices, names, selected, { selected = it }, Modifier.fillMaxWidth().height(300.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 56.dp)) {
                     if (sel != null) {
                         Text(name(sel), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
@@ -211,8 +225,20 @@ private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, name
     }
 }
 
+/** Hình học vành khuyên: tâm, bán kính vòng và độ dày nét; chừa lề để đặt nhãn bên ngoài. */
+private class DonutGeo(val center: Offset, val ringRadius: Float, val base: Float, val maxStroke: Float, val labelGap: Float)
+
+private fun donutGeo(size: Size, d: Density): DonutGeo {
+    val base = with(d) { 28.dp.toPx() }
+    val maxStroke = base + with(d) { 10.dp.toPx() }
+    val marginX = with(d) { 52.dp.toPx() }
+    val marginY = with(d) { 40.dp.toPx() }
+    val diameter = minOf(size.width - 2 * marginX, size.height - 2 * marginY) - maxStroke
+    return DonutGeo(Offset(size.width / 2f, size.height / 2f), diameter / 2f, base, maxStroke, with(d) { 8.dp.toPx() })
+}
+
 @Composable
-private fun DonutChart(slices: List<Stats.Slice>, selected: Int?, onSelect: (Int?) -> Unit, modifier: Modifier = Modifier) {
+private fun DonutChart(slices: List<Stats.Slice>, names: List<String>, selected: Int?, onSelect: (Int?) -> Unit, modifier: Modifier = Modifier) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(slices) {
         progress.snapTo(0f)
@@ -221,16 +247,21 @@ private fun DonutChart(slices: List<Stats.Slice>, selected: Int?, onSelect: (Int
     val total = slices.sumOf { it.count }.coerceAtLeast(1)
     val gap = if (slices.size > 1) 3f else 0f
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+    // Mỗi miếng có nhãn "tên + %" ngay trên biểu đồ; miếng quá nhỏ (dưới 4%) bỏ nhãn để khỏi chồng chữ, vẫn có ở chú giải bên dưới.
+    val labels = remember(slices, names, labelStyle) {
+        slices.mapIndexed { i, s -> if (s.percent >= 4.0) measurer.measure(AnnotatedString("${names.getOrElse(i) { "" }}\n${s.percent}%"), labelStyle) else null }
+    }
 
     Canvas(
         modifier.pointerInput(slices) {
             detectTapGestures { tap ->
-                val c = Offset(size.width / 2f, size.height / 2f)
-                val dx = tap.x - c.x
-                val dy = tap.y - c.y
+                val g = donutGeo(Size(size.width.toFloat(), size.height.toFloat()), this)
+                val dx = tap.x - g.center.x
+                val dy = tap.y - g.center.y
                 val r = hypot(dx, dy)
-                val outer = minOf(size.width, size.height) / 2f
-                if (r < outer * 0.5f || r > outer) { onSelect(null); return@detectTapGestures }
+                if (r < g.ringRadius - g.maxStroke / 2f || r > g.ringRadius + g.maxStroke / 2f) { onSelect(null); return@detectTapGestures }
                 // Góc tính từ đỉnh (12 giờ) theo chiều kim đồng hồ.
                 var deg = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f
                 if (deg < 0) deg += 360f
@@ -245,18 +276,37 @@ private fun DonutChart(slices: List<Stats.Slice>, selected: Int?, onSelect: (Int
             }
         },
     ) {
-        val base = 34.dp.toPx()
-        val maxStroke = base + 10.dp.toPx()
-        val diameter = size.minDimension - maxStroke
-        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-        drawArc(track, 0f, 360f, false, topLeft, Size(diameter, diameter), style = Stroke(base))
+        val g = donutGeo(size, this)
+        val diameter = g.ringRadius * 2f
+        val topLeft = Offset(g.center.x - g.ringRadius, g.center.y - g.ringRadius)
+        drawArc(track, 0f, 360f, false, topLeft, Size(diameter, diameter), style = Stroke(g.base))
         var start = -90f
         slices.forEachIndexed { i, s ->
             val full = s.count.toFloat() / total * 360f
             val sweep = (full * progress.value - gap).coerceAtLeast(0.5f)
-            val width = if (selected == i) maxStroke else base
+            val width = if (selected == i) g.maxStroke else g.base
             drawArc(Color(s.color), start + gap / 2f, sweep, false, topLeft, Size(diameter, diameter), style = Stroke(width))
             start += full * progress.value
+        }
+        // Nhãn đặt ngoài vành, theo hướng giữa mỗi miếng.
+        var a0 = -90f
+        slices.forEachIndexed { i, s ->
+            val full = s.count.toFloat() / total * 360f
+            val layout = labels.getOrNull(i)
+            if (layout != null) {
+                val rad = Math.toRadians((a0 + full / 2f).toDouble())
+                val cx = kotlin.math.cos(rad).toFloat()
+                val sy = kotlin.math.sin(rad).toFloat()
+                val r = g.ringRadius + g.maxStroke / 2f + g.labelGap
+                val w = layout.size.width.toFloat()
+                val h = layout.size.height.toFloat()
+                val px = g.center.x + r * cx
+                val py = g.center.y + r * sy
+                val x = (when { cx > 0.25f -> px; cx < -0.25f -> px - w; else -> px - w / 2f }).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+                val y = (when { sy > 0.25f -> py; sy < -0.25f -> py - h; else -> py - h / 2f }).coerceIn(0f, (size.height - h).coerceAtLeast(0f))
+                drawText(layout, topLeft = Offset(x, y), alpha = progress.value)
+            }
+            a0 += full
         }
     }
 }

@@ -5,4 +5,5 @@
     <string name="settings_import_hint_android">Hỗ trợ tệp .csv và .json; dòng trùng sẽ được ghi đè.</string>
     <string name="settings_export_all_hint_android">JSON gồm cả mốc thời gian. CSV gồm toàn bộ mục nhật ký.</string>
     <string name="time_streak_seconds">giây</string>
+    <string name="common_scroll_to_top">Lên đầu trang</string>
 </resources>

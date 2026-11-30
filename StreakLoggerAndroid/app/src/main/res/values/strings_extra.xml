@@ -5,4 +5,5 @@
     <string name="settings_import_hint_android">Supports .csv and .json files; duplicate rows are overwritten.</string>
     <string name="settings_export_all_hint_android">JSON includes the time milestone. CSV contains every streak entry.</string>
     <string name="time_streak_seconds">seconds</string>
+    <string name="common_scroll_to_top">Scroll to top</string>
 </resources>

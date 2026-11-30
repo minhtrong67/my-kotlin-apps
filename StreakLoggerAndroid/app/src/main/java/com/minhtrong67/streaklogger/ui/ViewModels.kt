@@ -17,7 +17,6 @@ import com.minhtrong67.streaklogger.core.PostInput
 import com.minhtrong67.streaklogger.core.StreakPost
 import com.minhtrong67.streaklogger.core.TimeStreak
 import com.minhtrong67.streaklogger.core.TimeStreakInput
-import com.minhtrong67.streaklogger.data.AppFont
 import com.minhtrong67.streaklogger.data.AppSettings
 import com.minhtrong67.streaklogger.data.Load
 import com.minhtrong67.streaklogger.data.SessionUser
@@ -195,6 +194,5 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setThemeMode(v: ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(v) }
     fun setColorKey(v: String) = viewModelScope.launch { container.settings.setColorKey(v) }
     fun setTextSize(v: TextSize) = viewModelScope.launch { container.settings.setTextSize(v) }
-    fun setFont(v: AppFont) = viewModelScope.launch { container.settings.setFont(v) }
     fun resetAppearance() = viewModelScope.launch { container.settings.resetAppearance() }
 }

@@ -4,6 +4,16 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -127,8 +136,8 @@ fun fieldErrorText(e: FieldError?): String? = when (e) {
 enum class DialogTone { PRIMARY, DANGER, WARNING }
 
 /**
- * Hộp thoại xác nhận ngắn. Nút hành động có nhãn, biểu tượng và màu theo vai trò: Hủy (trung tính), Xóa (lỗi),
- * Đặt lại/Đăng xuất (cảnh báo), Cập nhật (chính) — giống quy ước của bản web.
+ * Hộp thoại xác nhận ngắn, rộng và thoáng hơn hộp thoại mặc định. Hai nút Hủy và hành động luôn rộng bằng nhau, cao bằng nhau.
+ * Màu nút theo vai trò: Xóa (lỗi), Đặt lại/Đăng xuất (cảnh báo), Cập nhật (chính).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -153,30 +162,50 @@ fun ConfirmDialog(
         DialogTone.DANGER -> cs.error to cs.onError
         DialogTone.WARNING -> s.warning to s.onWarning
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { IconTile(confirmIcon, container = container, content = content, size = 56.dp) },
-        title = { Text(title, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
-        text = { Text(body, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), color = cs.onSurfaceVariant) },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(); onDismiss() },
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = btnBg, contentColor = btnFg),
-            ) {
-                LIcon(confirmIcon, size = 18.dp)
-                Spacer(Modifier.size(8.dp))
-                Text(confirmLabel)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).widthIn(max = 440.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = cs.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+        ) {
+            Column(Modifier.padding(horizontal = 28.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                IconTile(confirmIcon, container = container, content = content, size = 72.dp)
+                Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, color = cs.onSurface)
+                Text(body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = cs.onSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FilledTonalButton(
+                        onClick = onDismiss, shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.weight(1f).height(56.dp), contentPadding = PaddingValues(horizontal = 12.dp),
+                    ) {
+                        LIcon(R.drawable.ic_x, size = 20.dp); Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.common_cancel), maxLines = 1)
+                    }
+                    Button(
+                        onClick = { onConfirm(); onDismiss() }, shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.weight(1f).height(56.dp), contentPadding = PaddingValues(horizontal = 12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = btnBg, contentColor = btnFg),
+                    ) {
+                        LIcon(confirmIcon, size = 20.dp); Spacer(Modifier.size(8.dp))
+                        Text(confirmLabel, maxLines = 1)
+                    }
+                }
             }
-        },
-        dismissButton = {
-            FilledTonalButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-                LIcon(R.drawable.ic_x, size = 18.dp)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.common_cancel))
-            }
-        },
-    )
+        }
+    }
+}
+
+/** Nút nhỏ "lên đầu trang": hiện khi đã cuộn xa, bấm để cuộn mượt về đầu danh sách. */
+@Composable
+fun ScrollToTopButton(visible: Boolean, onClick: () -> Unit) {
+    AnimatedVisibility(visible, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) { LIcon(R.drawable.ic_arrow_up, contentDescription = stringResource(R.string.common_scroll_to_top)) }
+    }
 }
 
 /** Thẻ cài đặt: ô icon + tiêu đề + gợi ý, nội dung bên dưới. */

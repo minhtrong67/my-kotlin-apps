@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,16 +29,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -67,9 +64,10 @@ import com.minhtrong67.streaklogger.core.Validation
 import com.minhtrong67.streaklogger.data.Load
 import com.minhtrong67.streaklogger.ui.DataViewModel
 import com.minhtrong67.streaklogger.ui.MessageKind
-import com.minhtrong67.streaklogger.ui.components.ChoiceRow
 import com.minhtrong67.streaklogger.ui.components.ConfirmDialog
 import com.minhtrong67.streaklogger.ui.components.DateField
+import com.minhtrong67.streaklogger.ui.components.DropdownField
+import com.minhtrong67.streaklogger.ui.components.ScrollToTopButton
 import com.minhtrong67.streaklogger.ui.components.DialogTone
 import com.minhtrong67.streaklogger.ui.components.EmptyState
 import com.minhtrong67.streaklogger.ui.components.FormFooter
@@ -81,6 +79,7 @@ import com.minhtrong67.streaklogger.ui.components.TimeField
 import com.minhtrong67.streaklogger.ui.components.copyToClipboard
 import com.minhtrong67.streaklogger.ui.components.fieldErrorText
 import com.minhtrong67.streaklogger.ui.components.periodLabel
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -127,19 +126,23 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
         }
     }
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun openAdd() { editing = null; formOpen = true }
 
     ScreenScaffold(
         title = stringResource(R.string.streak_post_title),
-        subtitle = stringResource(R.string.streak_post_subtitle),
         modifier = modifier,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = ::openAdd,
-                expanded = fabExpanded,
-                icon = { LIcon(R.drawable.ic_plus) },
-                text = { Text(stringResource(R.string.common_add_new)) },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScrollToTopButton(visible = showTop, onClick = { scope.launch { listState.animateScrollToItem(0) } })
+                ExtendedFloatingActionButton(
+                    onClick = ::openAdd,
+                    expanded = fabExpanded,
+                    icon = { LIcon(R.drawable.ic_plus) },
+                    text = { Text(stringResource(R.string.common_add_new)) },
+                )
+            }
         },
     ) { padding ->
         LazyColumn(
@@ -188,7 +191,7 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                 } else {
                     item(key = "hint") {
                         Text(
-                            "${filtered.size} ${stringResource(R.string.stats_entries)} · ${stringResource(R.string.common_swipe_hint)}",
+                            "${filtered.size} ${stringResource(R.string.stats_entries)}",
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp),
                         )
@@ -197,7 +200,7 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                         when (row) {
                             is JournalRow.Header -> stickyHeader(key = row.key) { DateHeader(row.date) }
                             is JournalRow.Item -> item(key = row.post.id) {
-                                SwipePostCard(row.post, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
+                                PostCard(row.post, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
                             }
                         }
                     }
@@ -292,86 +295,55 @@ private fun DetailTile(label: String, value: String, modifier: Modifier = Modifi
 }
 
 /**
- * Thẻ nhật ký có thể vuốt: vuốt phải để sửa, vuốt trái để xóa. Thẻ luôn bật về chỗ cũ (hành động mở sheet hoặc hộp thoại xác nhận).
+ * Thẻ nhật ký hiển thị ĐẦY ĐỦ dữ liệu (thời lượng, ngày giờ, mô tả không bị cắt). Nút sửa/xóa nằm ngay trong thẻ vì cử chỉ
+ * vuốt ngang đã dành để chuyển màn hình.
  */
 @Composable
-private fun SwipePostCard(post: StreakPost, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun PostCard(post: StreakPost, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { target ->
-            when (target) {
-                SwipeToDismissBoxValue.StartToEnd -> onEdit()
-                SwipeToDismissBoxValue.EndToStart -> onDelete()
-                SwipeToDismissBoxValue.Settled -> Unit
-            }
-            false
-        },
-    )
-    SwipeToDismissBox(
-        state = state,
-        modifier = Modifier.clip(MaterialTheme.shapes.large),
-        backgroundContent = {
-            val dir = state.dismissDirection
-            val (bg, fg, icon, align) = when (dir) {
-                SwipeToDismissBoxValue.StartToEnd -> Quad(cs.primaryContainer, cs.onPrimaryContainer, R.drawable.ic_pencil, Alignment.CenterStart)
-                SwipeToDismissBoxValue.EndToStart -> Quad(cs.errorContainer, cs.onErrorContainer, R.drawable.ic_trash_2, Alignment.CenterEnd)
-                else -> Quad(cs.surfaceContainerLow, cs.onSurfaceVariant, R.drawable.ic_pencil, Alignment.CenterStart)
-            }
-            Box(Modifier.fillMaxSize().background(bg).padding(horizontal = 24.dp), contentAlignment = align) {
-                if (dir != SwipeToDismissBoxValue.Settled) LIcon(icon, tint = fg)
-            }
-        },
-    ) { PostCard(post, onClick) }
-}
-
-private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
-
-@Composable
-private fun PostCard(post: StreakPost, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(post.duration, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${DateTimes.formatDateOnly(post.postDate)} · ${post.postTime.take(5)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!post.description.isNullOrBlank()) {
-                    Text(post.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(post.duration, style = MaterialTheme.typography.titleMedium)
+                    Text("${DateTimes.formatDateOnly(post.postDate)} · ${post.postTime.take(5)}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
+                PeriodChip(DateTimes.getPeriodOfDay(post.postTime))
             }
-            PeriodChip(DateTimes.getPeriodOfDay(post.postTime))
+            if (!post.description.isNullOrBlank()) {
+                Text(post.description, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, end = 8.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onEdit) { LIcon(R.drawable.ic_pencil, size = 20.dp, tint = cs.primary, contentDescription = stringResource(R.string.common_edit)) }
+                IconButton(onClick = onDelete) { LIcon(R.drawable.ic_trash_2, size = 20.dp, tint = cs.error, contentDescription = stringResource(R.string.common_delete)) }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterSheet(filter: JournalFilter, onChange: (JournalFilter) -> Unit, onDismiss: () -> Unit) {
-    val sortLabels = listOf(
-        SortOrder.NEWEST to R.string.common_newest, SortOrder.OLDEST to R.string.common_oldest,
-        SortOrder.NAME_ASC to R.string.common_name_asc, SortOrder.NAME_DESC to R.string.common_name_desc,
+    val sortOptions = listOf(
+        SortOrder.NEWEST to stringResource(R.string.common_newest), SortOrder.OLDEST to stringResource(R.string.common_oldest),
+        SortOrder.NAME_ASC to stringResource(R.string.common_name_asc), SortOrder.NAME_DESC to stringResource(R.string.common_name_desc),
     )
+    val periodOptions: List<Pair<Period?, String>> =
+        listOf<Pair<Period?, String>>(null to stringResource(R.string.streak_post_all_periods)) + Period.entries.map { it to periodLabel(it) }
     FormSheet(
         title = stringResource(R.string.common_filter), icon = R.drawable.ic_sliders_horizontal, subtitle = null, onDismiss = onDismiss,
         footer = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { onChange(JournalFilter()) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(52.dp)) {
-                    LIcon(R.drawable.ic_filter_x, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.common_reset_filters))
+                    LIcon(R.drawable.ic_filter_x, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.common_reset_filters), maxLines = 1)
                 }
                 Button(onClick = onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(52.dp)) {
-                    LIcon(R.drawable.ic_check, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.common_confirm))
+                    LIcon(R.drawable.ic_check, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.common_confirm), maxLines = 1)
                 }
             }
         },
     ) {
-        Text(stringResource(R.string.common_sort), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        sortLabels.forEach { (order, res) -> ChoiceRow(stringResource(res), filter.sort == order, { onChange(filter.copy(sort = order)) }) }
-
-        Text(stringResource(R.string.streak_post_filter_period), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = filter.period == null, onClick = { onChange(filter.copy(period = null)) }, label = { Text(stringResource(R.string.streak_post_all_periods)) })
-            Period.entries.forEach { p ->
-                FilterChip(selected = filter.period == p, onClick = { onChange(filter.copy(period = p)) }, label = { Text(periodLabel(p)) })
-            }
-        }
+        DropdownField(stringResource(R.string.common_sort), sortOptions, filter.sort, { onChange(filter.copy(sort = it)) }, Modifier.fillMaxWidth())
+        DropdownField(stringResource(R.string.streak_post_filter_period), periodOptions, filter.period, { onChange(filter.copy(period = it)) }, Modifier.fillMaxWidth())
 
         Text(stringResource(R.string.streak_post_date_range), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -404,7 +376,6 @@ private fun PostFormSheet(initial: StreakPost?, onDismiss: () -> Unit, onSubmit:
     FormSheet(
         title = stringResource(if (initial != null) R.string.streak_post_edit_title else R.string.streak_post_add_title),
         icon = R.drawable.ic_notebook_pen,
-        subtitle = stringResource(R.string.streak_post_subtitle),
         onDismiss = onDismiss,
         footer = {
             FormFooter(

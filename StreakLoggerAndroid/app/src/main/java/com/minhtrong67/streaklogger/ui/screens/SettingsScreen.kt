@@ -1,6 +1,5 @@
 package com.minhtrong67.streaklogger.ui.screens
 
-import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,15 +50,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.minhtrong67.streaklogger.R
 import com.minhtrong67.streaklogger.core.DateTimes
 import com.minhtrong67.streaklogger.core.StreakPost
-import com.minhtrong67.streaklogger.data.AppFont
 import com.minhtrong67.streaklogger.data.AppSettings
 import com.minhtrong67.streaklogger.data.DataFiles
 import com.minhtrong67.streaklogger.data.MATERIAL_YOU_KEY
@@ -69,11 +65,11 @@ import com.minhtrong67.streaklogger.data.ThemeMode
 import com.minhtrong67.streaklogger.ui.DataViewModel
 import com.minhtrong67.streaklogger.ui.MessageKind
 import com.minhtrong67.streaklogger.ui.SettingsViewModel
-import com.minhtrong67.streaklogger.ui.components.ChoiceRow
 import com.minhtrong67.streaklogger.ui.components.ConfirmDialog
 import com.minhtrong67.streaklogger.ui.components.DialogTone
 import com.minhtrong67.streaklogger.ui.components.LIcon
 import com.minhtrong67.streaklogger.ui.components.ScreenScaffold
+import com.minhtrong67.streaklogger.ui.components.ScrollToTopButton
 import com.minhtrong67.streaklogger.ui.components.SectionCard
 import com.minhtrong67.streaklogger.ui.components.periodLabel
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +79,6 @@ import java.time.LocalDateTime
 import java.util.Locale
 
 private const val AUTHOR_NAME = "minhtrong67"
-private const val AUTHOR_GITHUB = "https://github.com/minhtrong67"
 
 /** 19 màu chủ đề, cùng seed với bản web (SchemeVibrant). */
 private class ThemeColor(val key: String, val seed: Long, @StringRes val label: Int)
@@ -170,13 +165,16 @@ fun SettingsScreen(
     fun periodName(p: StreakPost) = periodNames[DateTimes.getPeriodOfDay(p.postTime).ordinal]
     fun stamp() = DateTimes.timestampSuffix(LocalDateTime.now())
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val showTop by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 2 } }
     ScreenScaffold(
         title = stringResource(R.string.settings_title),
-        subtitle = stringResource(R.string.settings_subtitle),
         modifier = modifier,
+        floatingActionButton = { ScrollToTopButton(showTop) { scope.launch { listState.animateScrollToItem(0) } } },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
+            state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -241,25 +239,6 @@ fun SettingsScreen(
                                 shape = SegmentedButtonDefaults.itemShape(i, sizes.size),
                             ) { Text(stringResource(label), maxLines = 1) }
                         }
-                    }
-                }
-            }
-
-            item(key = "font") {
-                SectionCard(stringResource(R.string.settings_font), R.drawable.ic_type, hint = stringResource(R.string.settings_font_hint)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoiceRow(
-                            stringResource(R.string.settings_font_system), settings.font == AppFont.SYSTEM, { settingsVm.setFont(AppFont.SYSTEM) },
-                            sample = stringResource(R.string.settings_font_sample), fontFamily = FontFamily.Default,
-                        )
-                        ChoiceRow(
-                            "Be Vietnam Pro", settings.font == AppFont.BE_VIETNAM_PRO, { settingsVm.setFont(AppFont.BE_VIETNAM_PRO) },
-                            sample = stringResource(R.string.settings_font_sample),
-                            fontFamily = FontFamily(
-                                androidx.compose.ui.text.font.Font(R.font.be_vietnam_pro_regular, FontWeight.Normal),
-                                androidx.compose.ui.text.font.Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
-                            ),
-                        )
                     }
                 }
             }
@@ -395,10 +374,6 @@ private fun AboutCard() {
                     Text(stringResource(R.string.settings_author_ai_name), style = MaterialTheme.typography.titleSmall)
                 }
             }
-            FilledTonalButton(
-                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AUTHOR_GITHUB))) },
-                shapes = ButtonDefaults.shapes(), modifier = Modifier.height(48.dp),
-            ) { LIcon(R.drawable.ic_external_link, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.settings_author_github)) }
         }
     }
 }
