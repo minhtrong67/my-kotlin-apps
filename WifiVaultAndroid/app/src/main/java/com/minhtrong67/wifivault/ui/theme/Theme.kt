@@ -5,7 +5,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ fun resolveDarkTheme(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WifiVaultTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = resolveDarkTheme(settings.themeMode)
@@ -43,8 +46,9 @@ fun WifiVaultTheme(settings: AppSettings, content: @Composable () -> Unit) {
 
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * settings.textSize.scale)) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = target.animated(),
+            motionScheme = MotionScheme.expressive(), // lò xo "nảy" mềm cho mọi chuyển động của component
             shapes = AppShapes,
             typography = AppTypography,
             content = content,

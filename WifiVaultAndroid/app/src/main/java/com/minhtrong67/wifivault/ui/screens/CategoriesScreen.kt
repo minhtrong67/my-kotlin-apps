@@ -22,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -51,15 +50,26 @@ import com.minhtrong67.wifivault.data.Msg
 import com.minhtrong67.wifivault.data.VaultUi
 import com.minhtrong67.wifivault.data.clean
 import com.minhtrong67.wifivault.ui.components.AppSearchField
-import com.minhtrong67.wifivault.ui.components.CategoryChip
+import com.minhtrong67.wifivault.ui.components.ConfirmDialog
+import com.minhtrong67.wifivault.ui.components.SwipeRow
+import androidx.compose.material3.Button
 import com.minhtrong67.wifivault.ui.components.EmptyState
+import com.minhtrong67.wifivault.ui.components.ScreenTopBar
+import com.minhtrong67.wifivault.ui.components.ScrollToTopButton
 import com.minhtrong67.wifivault.ui.components.ShapeBadge
 import com.minhtrong67.wifivault.ui.components.Skeleton
-import com.minhtrong67.wifivault.ui.components.SwipeRow
 import com.minhtrong67.wifivault.ui.components.resolve
 import com.minhtrong67.wifivault.ui.theme.SunnyShape
 import com.minhtrong67.wifivault.ui.theme.rememberAccent
 import java.text.Collator
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
 
 /** Hộp thoại đang mở: cat == null nghĩa là thêm mới */
 private class CatDialog(val cat: Category?)
@@ -68,10 +78,12 @@ private class CatDialog(val cat: Category?)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val collator = remember { Collator.getInstance() }
+    val scope = rememberCoroutineScope()
+    val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
 
     var query by rememberSaveable { mutableStateOf("") }
     var dialog by remember { mutableStateOf<CatDialog?>(null) }
@@ -87,14 +99,18 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
-        topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.cat_title)) }, scrollBehavior = scroll) },
+        topBar = { ScreenTopBar(stringResource(R.string.cat_title), scroll) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { dialog = CatDialog(null) },
-                expanded = fabExpanded,
-                icon = { Icon(Icons.Outlined.Add, null) },
-                text = { Text(stringResource(R.string.cat_add)) },
-            )
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ScrollToTopButton(showTop, { scope.launch { listState.animateScrollToItem(0) } })
+                ExtendedFloatingActionButton(
+                    onClick = { dialog = CatDialog(null) },
+                    expanded = fabExpanded,
+                    shape = RoundedCornerShape(20.dp),
+                    icon = { Icon(Icons.Outlined.Add, null) },
+                    text = { Text(stringResource(R.string.cat_add)) },
+                )
+            }
         },
     ) { pad ->
         LazyColumn(
@@ -128,27 +144,27 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
                 else -> {
                     item(key = "hint") {
                         Text(
-                            stringResource(R.string.cat_swipe_hint), style = MaterialTheme.typography.bodySmall,
+                            stringResource(R.string.swipe_hint), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp),
                         )
                     }
                     items(shown, key = { it.id }) { c ->
                         val accent = rememberAccent(vault.accentOf(c.name))
+                        val used = counts[c.name] ?: 0
+                        // Vuốt phải = đổi tên (hộp nhập tên, không có bước xác nhận); vuốt trái = xoá (có xác nhận)
                         SwipeRow(
                             onEdit = { dialog = CatDialog(c) },
-                            onDelete = { if ((counts[c.name] ?: 0) > 0) vm.deleteCategory(c) else toDelete = c },
+                            onDelete = { if (used > 0) { vm.deleteCategory(c) } else { toDelete = c } },
                             modifier = Modifier.animateItem(),
                         ) {
-                            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    ShapeBadge(Icons.Outlined.Sell, accent.tileBg, accent.tileFg, shape = SunnyShape, size = 52.dp, iconSize = 22.dp)
-                                    Spacer(Modifier.padding(horizontal = 7.dp))
-                                    Text(
-                                        c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(Modifier.padding(horizontal = 4.dp))
-                                    CategoryChip(stringResource(R.string.cat_wifi_count, counts[c.name] ?: 0), accent)
+                                    ShapeBadge(Icons.Outlined.Sell, accent.tileBg, accent.tileFg, shape = SunnyShape, size = 46.dp, iconSize = 22.dp)
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(stringResource(R.string.cat_wifi_count, used), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }
@@ -183,22 +199,20 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
                 )
             },
-            confirmButton = { TextButton({ submit() }) { Text(stringResource(R.string.common_save)) } },
+            confirmButton = { Button({ submit() }) { Text(stringResource(R.string.common_save)) } },
             dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
     toDelete?.let { c ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.cat_delete_title)) },
-            text = { Text(stringResource(R.string.cat_delete_msg, c.name)) },
-            confirmButton = {
-                TextButton({ vm.deleteCategory(c); toDelete = null }) {
-                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton({ toDelete = null }) { Text(stringResource(R.string.common_cancel)) } },
+        ConfirmDialog(
+            title = stringResource(R.string.cat_delete_title),
+            message = stringResource(R.string.cat_delete_msg, c.name),
+            confirmText = stringResource(R.string.common_delete),
+            destructive = true,
+            icon = Icons.Outlined.Delete,
+            onConfirm = { vm.deleteCategory(c); toDelete = null },
+            onDismiss = { toDelete = null },
         )
     }
 }

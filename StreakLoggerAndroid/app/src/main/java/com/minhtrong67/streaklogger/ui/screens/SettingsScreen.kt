@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.streaklogger.ui.screens
 
 import android.net.Uri
@@ -28,12 +30,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicLightColorScheme
@@ -66,6 +65,8 @@ import com.minhtrong67.streaklogger.ui.DataViewModel
 import com.minhtrong67.streaklogger.ui.MessageKind
 import com.minhtrong67.streaklogger.ui.SettingsViewModel
 import com.minhtrong67.streaklogger.ui.components.ConfirmDialog
+import com.minhtrong67.streaklogger.ui.components.ConnectedToggleGroup
+import com.minhtrong67.streaklogger.ui.components.ToggleOption
 import com.minhtrong67.streaklogger.ui.components.DialogTone
 import com.minhtrong67.streaklogger.ui.components.LIcon
 import com.minhtrong67.streaklogger.ui.components.ScreenScaffold
@@ -76,7 +77,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
-import java.util.Locale
 
 private const val AUTHOR_NAME = "minhtrong67"
 
@@ -105,10 +105,11 @@ private val THEME_COLORS = listOf(
     ThemeColor("blueGrey", 0xFF607D8B, R.string.settings_color_labels_blue_grey),
 )
 
+/** "system" khi chưa chọn riêng cho app (theo ngôn ngữ thiết bị), ngược lại là "vi" hoặc "en". */
 private fun currentLanguage(): String {
     val app = AppCompatDelegate.getApplicationLocales()
-    val tag = if (!app.isEmpty) app[0]?.language else Locale.getDefault().language
-    return if (tag == "vi") "vi" else "en"
+    if (app.isEmpty) return "system"
+    return if (app[0]?.language == "vi") "vi" else "en"
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -188,11 +189,11 @@ fun SettingsScreen(
                             ) {
                                 Text(
                                     (user.displayName ?: user.email ?: "?").trim().take(1).uppercase(),
-                                    color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLargeEmphasized,
                                 )
                             }
                             Column {
-                                Text(user.displayName ?: "", style = MaterialTheme.typography.titleMedium)
+                                Text(user.displayName ?: "", style = MaterialTheme.typography.titleMediumEmphasized)
                                 Text(user.email ?: "", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -206,20 +207,14 @@ fun SettingsScreen(
 
             item(key = "mode") {
                 SectionCard(stringResource(R.string.settings_appearance), R.drawable.ic_sun_moon, hint = stringResource(R.string.settings_appearance_hint)) {
-                    val modes = listOf(
-                        Triple(ThemeMode.LIGHT, R.string.theme_light, R.drawable.ic_sun),
-                        Triple(ThemeMode.DARK, R.string.theme_dark, R.drawable.ic_moon),
-                        Triple(ThemeMode.SYSTEM, R.string.theme_system, R.drawable.ic_smartphone),
+                    ConnectedToggleGroup(
+                        options = listOf(
+                            ToggleOption(ThemeMode.LIGHT, stringResource(R.string.theme_light), R.drawable.ic_sun),
+                            ToggleOption(ThemeMode.DARK, stringResource(R.string.theme_dark), R.drawable.ic_moon),
+                            ToggleOption(ThemeMode.SYSTEM, stringResource(R.string.theme_system), R.drawable.ic_smartphone),
+                        ),
+                        selected = settings.themeMode, onSelect = { settingsVm.setThemeMode(it) },
                     )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        modes.forEachIndexed { i, (mode, label, icon) ->
-                            SegmentedButton(
-                                selected = settings.themeMode == mode, onClick = { settingsVm.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                                icon = { LIcon(icon, size = 18.dp) },
-                            ) { Text(stringResource(label), maxLines = 1) }
-                        }
-                    }
                 }
             }
 
@@ -227,35 +222,33 @@ fun SettingsScreen(
 
             item(key = "size") {
                 SectionCard(stringResource(R.string.settings_font_size), R.drawable.ic_case_sensitive, hint = stringResource(R.string.settings_font_size_hint)) {
-                    val sizes = listOf(
-                        TextSize.SMALL to R.string.settings_font_size_labels_sm,
-                        TextSize.MEDIUM to R.string.settings_font_size_labels_md,
-                        TextSize.LARGE to R.string.settings_font_size_labels_lg,
+                    ConnectedToggleGroup(
+                        options = listOf(
+                            ToggleOption(TextSize.SMALL, stringResource(R.string.settings_font_size_labels_sm)),
+                            ToggleOption(TextSize.MEDIUM, stringResource(R.string.settings_font_size_labels_md)),
+                            ToggleOption(TextSize.LARGE, stringResource(R.string.settings_font_size_labels_lg)),
+                        ),
+                        selected = settings.textSize, onSelect = { settingsVm.setTextSize(it) },
                     )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        sizes.forEachIndexed { i, (size, label) ->
-                            SegmentedButton(
-                                selected = settings.textSize == size, onClick = { settingsVm.setTextSize(size) },
-                                shape = SegmentedButtonDefaults.itemShape(i, sizes.size),
-                            ) { Text(stringResource(label), maxLines = 1) }
-                        }
-                    }
                 }
             }
 
             item(key = "language") {
                 SectionCard(stringResource(R.string.settings_language), R.drawable.ic_languages, hint = stringResource(R.string.settings_language_hint)) {
                     val lang = remember { currentLanguage() }
-                    val langs = listOf("vi" to "Tiếng Việt", "en" to "English")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        langs.forEachIndexed { i, (tag, label) ->
-                            SegmentedButton(
-                                selected = lang == tag,
-                                onClick = { if (lang != tag) AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) },
-                                shape = SegmentedButtonDefaults.itemShape(i, langs.size),
-                            ) { Text(label, maxLines = 1) }
-                        }
-                    }
+                    ConnectedToggleGroup(
+                        options = listOf(
+                            ToggleOption("system", stringResource(R.string.theme_system)),
+                            ToggleOption("vi", "Tiếng Việt"),
+                            ToggleOption("en", "English"),
+                        ),
+                        selected = lang,
+                        onSelect = { tag ->
+                            if (lang != tag) AppCompatDelegate.setApplicationLocales(
+                                if (tag == "system") LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+                            )
+                        },
+                    )
                 }
             }
 
@@ -267,7 +260,7 @@ fun SettingsScreen(
                             shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().height(52.dp),
                         ) { LIcon(R.drawable.ic_file_up, size = 18.dp); Spacer(Modifier.size(8.dp)); Text(stringResource(R.string.settings_import_journal)) }
                         if (importing) {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                             Text(stringResource(R.string.common_importing), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(stringResource(R.string.settings_import_hint_android), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -369,9 +362,9 @@ private fun AboutCard() {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.settings_author_built_by), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(AUTHOR_NAME, style = MaterialTheme.typography.titleMedium)
+                    Text(AUTHOR_NAME, style = MaterialTheme.typography.titleMediumEmphasized)
                     Text(stringResource(R.string.settings_author_ai_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                    Text(stringResource(R.string.settings_author_ai_name), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.settings_author_ai_name), style = MaterialTheme.typography.titleSmallEmphasized)
                 }
             }
         }

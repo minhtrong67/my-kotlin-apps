@@ -166,10 +166,15 @@ class StatsTest {
         val inYear = Stats.filterInRange(posts, Stats.yearRange(LocalDate.of(2026, 5, 1), 0))
         val pc = Stats.periodCounts(inYear)
         val m = Stats.metrics(inYear, pc)
-        assertEquals(4, m.total); assertEquals(3, m.activeDays)
-        assertEquals(1.3, m.average, 1e-9)   // 4/3 = 1.333 -> 1.3
+        assertEquals(4, m.total); assertEquals(3, m.activeDays); assertEquals(2, m.activeMonths)
+        assertEquals(2.0, m.average, 1e-9)   // 4 mục / 2 tháng có dữ liệu (tháng 1 và tháng 3)
         assertTrue(m.busiest != null)
         assertNull(Stats.metrics(emptyList(), Stats.periodCounts(emptyList())).busiest)
+        assertEquals(0.0, Stats.metrics(emptyList(), Stats.periodCounts(emptyList())).average, 1e-9)
+        val three = listOf(post("2026-01-05", "06:00"), post("2026-01-06", "06:00"), post("2026-01-07", "06:00"), post("2026-02-01", "06:00"))
+        assertEquals(2.0, Stats.metrics(three, Stats.periodCounts(three)).average, 1e-9) // 4 mục / 2 tháng
+        val odd = three + post("2026-02-02", "06:00")
+        assertEquals(2.5, Stats.metrics(odd, Stats.periodCounts(odd)).average, 1e-9)
     }
 
     @Test fun slicePercentsRoundToOneDecimal() {

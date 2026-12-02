@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.streaklogger.ui.screens
 
 import androidx.compose.animation.core.Animatable
@@ -109,7 +111,7 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
                         LIcon(R.drawable.ic_chevron_left, contentDescription = stringResource(R.string.stats_prev))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(range.year.toString(), style = MaterialTheme.typography.headlineMedium)
+                        Text(range.year.toString(), style = MaterialTheme.typography.headlineMediumEmphasized)
                         if (offset != 0) {
                             FilledTonalButton(onClick = { offset = 0 }, shapes = ButtonDefaults.shapes(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
                                 Text(LocalDate.now().year.toString(), style = MaterialTheme.typography.labelMedium)
@@ -129,8 +131,8 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
                             Text(stringResource(R.string.stats_current_streak), style = MaterialTheme.typography.labelLarge)
                             if (streakDays != null) {
                                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(streakDays.totalDays.toString(), style = MaterialTheme.typography.displaySmall)
-                                    Text(stringResource(R.string.stats_days), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.titleMedium)
+                                    Text(streakDays.totalDays.toString(), style = MaterialTheme.typography.displaySmallEmphasized)
+                                    Text(stringResource(R.string.stats_days), Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.titleMediumEmphasized)
                                 }
                             } else Text(stringResource(R.string.stats_no_streak_yet), style = MaterialTheme.typography.bodyMedium)
                         }
@@ -150,7 +152,7 @@ fun StatsScreen(data: DataViewModel, modifier: Modifier = Modifier) {
                 }
                 item(key = "tiles2") {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatTile(stringResource(R.string.stats_average), String.format(locale, "%.1f", metrics.average), stringResource(R.string.stats_entries), cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f))
+                        StatTile(stringResource(R.string.stats_average_per_month), String.format(locale, "%.1f", metrics.average), stringResource(R.string.stats_entries), cs.surfaceContainerHigh, cs.onSurface, Modifier.weight(1f))
                         StatTile(
                             stringResource(R.string.stats_most_active_period),
                             metrics.busiest?.let { periodLabel(it.period) } ?: "—",
@@ -176,7 +178,7 @@ private fun StatTile(label: String, value: String, unit: String, container: Colo
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2)
             Column {
-                Text(value, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                Text(value, style = MaterialTheme.typography.headlineMediumEmphasized, maxLines = 1)
                 if (unit.isNotEmpty()) Text(unit, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.75f))
             }
         }
@@ -191,16 +193,16 @@ private fun ChartCard(title: String, total: Int, slices: List<Stats.Slice>, name
     val names = slices.map { name(it) }
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 DonutChart(slices, names, selected, { selected = it }, Modifier.fillMaxWidth().height(300.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 56.dp)) {
                     if (sel != null) {
-                        Text(name(sel), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
-                        Text("${sel.count}", style = MaterialTheme.typography.headlineMedium)
+                        Text(name(sel), style = MaterialTheme.typography.titleSmallEmphasized, textAlign = TextAlign.Center, maxLines = 1)
+                        Text("${sel.count}", style = MaterialTheme.typography.headlineMediumEmphasized)
                         Text("${sel.percent}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        Text("$total", style = MaterialTheme.typography.headlineLarge)
+                        Text("$total", style = MaterialTheme.typography.headlineLargeEmphasized)
                         Text(stringResource(R.string.stats_entries), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

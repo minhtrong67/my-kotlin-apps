@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.streaklogger.ui.screens
 
 import androidx.compose.animation.AnimatedContent
@@ -170,7 +172,7 @@ private fun StreakHero(streak: TimeStreak, onEdit: () -> Unit, onReset: () -> Un
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         CookieBadge(R.drawable.ic_flame, 56.dp, container = cs.primary, content = cs.onPrimary)
                         Column(Modifier.weight(1f)) {
-                            Text(streak.title, style = MaterialTheme.typography.titleLarge)
+                            Text(streak.title, style = MaterialTheme.typography.titleLargeEmphasized)
                             if (!streak.note.isNullOrBlank()) Text(streak.note, style = MaterialTheme.typography.bodyMedium, maxLines = 2, color = cs.onPrimaryContainer.copy(alpha = 0.8f))
                         }
                     }
@@ -185,13 +187,13 @@ private fun StreakHero(streak: TimeStreak, onEdit: () -> Unit, onReset: () -> Un
                             style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer.copy(alpha = 0.8f),
                         )
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(parts.totalDays.toString(), style = MaterialTheme.typography.displayLarge)
-                            Text(stringResource(R.string.time_streak_days), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleLarge)
+                            Text(parts.totalDays.toString(), style = MaterialTheme.typography.displayLargeEmphasized)
+                            Text(stringResource(R.string.time_streak_days), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.titleLargeEmphasized)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(elapsed, style = MaterialTheme.typography.titleMedium)
+                            Text(elapsed, style = MaterialTheme.typography.titleMediumEmphasized)
                             Surface(shape = CircleShape, color = cs.primary, contentColor = cs.onPrimary) {
                                 Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     AnimatedContent(

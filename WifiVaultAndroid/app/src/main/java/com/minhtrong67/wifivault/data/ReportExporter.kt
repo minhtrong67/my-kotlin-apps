@@ -16,7 +16,15 @@ import java.util.Date
 
 class ReportSlice(val name: String, val count: Int, val argb: Int)
 
-class ReportData(val total: Int, val categoriesCount: Int, val avgLength: String, val withNote: Int, val slices: List<ReportSlice>)
+class ReportData(
+    val total: Int,
+    val categoriesCount: Int,
+    val topName: String,
+    val topCount: Int,
+    val bottomName: String,
+    val bottomCount: Int,
+    val slices: List<ReportSlice>,
+)
 
 /**
  * Xuất báo cáo thống kê PDF/PNG bằng Canvas. Màu cố định (nền sáng) nên báo cáo luôn dễ đọc, dễ in
@@ -103,8 +111,8 @@ object ReportExporter {
         val tiles = listOf(
             Triple(PRIMARY_C to ON_PRIMARY_C, d.total.toString(), ctx.getString(R.string.stats_total)),
             Triple(SECONDARY_C to ON_SECONDARY_C, d.categoriesCount.toString(), ctx.getString(R.string.stats_categories)),
-            Triple(TERTIARY_C to ON_TERTIARY_C, ctx.getString(R.string.stats_chars, d.avgLength), ctx.getString(R.string.stats_avg_len)),
-            Triple(CONTAINER_HIGHEST to ON_SURFACE, d.withNote.toString(), ctx.getString(R.string.stats_with_note)),
+            Triple(TERTIARY_C to ON_TERTIARY_C, d.topName, "${ctx.getString(R.string.stats_top)} · ${d.topCount}"),
+            Triple(CONTAINER_HIGHEST to ON_SURFACE, d.bottomName, "${ctx.getString(R.string.stats_bottom)} · ${d.bottomCount}"),
         )
         tiles.forEachIndexed { i, (colors, value, label) ->
             val x = PAD + i * (tileW + gap)
@@ -120,7 +128,7 @@ object ReportExporter {
         c.drawRoundRect(RectF(PAD, y, W - PAD, y + cardH), 24f, 24f, fill(CONTAINER_LOW))
         c.drawText(ctx.getString(R.string.stats_ratio_title), PAD + 24f, y + 24f + 14f, text(ON_SURFACE, 18f))
         val noteP = text(ON_VARIANT, 12f)
-        c.drawText(ellipsized(ctx.getString(R.string.stats_ratio_note), noteP, inner - 48f), PAD + 24f, y + 24f + 14f + 22f, noteP)
+        c.drawText(ellipsized("", noteP, inner - 48f), PAD + 24f, y + 24f + 14f + 22f, noteP)
         val bodyTop = y + 24f + 22f + 18f + 22f
 
         if (d.total > 0) {

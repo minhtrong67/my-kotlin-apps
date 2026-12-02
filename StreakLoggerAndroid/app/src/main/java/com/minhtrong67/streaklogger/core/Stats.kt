@@ -36,14 +36,16 @@ object Stats {
         return Period.entries.map { PeriodCount(it, map[it] ?: 0) }
     }
 
-    data class Metrics(val total: Int, val activeDays: Int, val average: Double, val busiest: PeriodCount?)
+    /** `average` là số mục trung bình mỗi tháng (chia cho số tháng có ít nhất một mục). */
+    data class Metrics(val total: Int, val activeDays: Int, val activeMonths: Int, val average: Double, val busiest: PeriodCount?)
 
     fun metrics(posts: List<StreakPost>, periodCounts: List<PeriodCount>): Metrics {
         val total = posts.size
         val activeDays = posts.map { it.postDate }.toSet().size
-        val average = if (activeDays > 0) roundTo(total.toDouble() / activeDays, 10.0) else 0.0
+        val activeMonths = posts.map { it.postDate.take(7) }.toSet().size
+        val average = if (activeMonths > 0) roundTo(total.toDouble() / activeMonths, 10.0) else 0.0
         val busiest = periodCounts.filter { it.count > 0 }.maxByOrNull { it.count }
-        return Metrics(total, activeDays, average, busiest)
+        return Metrics(total, activeDays, activeMonths, average, busiest)
     }
 
     /** Một miếng của biểu đồ tròn. `index` là tháng (1-12) hoặc thứ tự buổi trong ngày. */

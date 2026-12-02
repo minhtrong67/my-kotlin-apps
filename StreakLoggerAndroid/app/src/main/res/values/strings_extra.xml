@@ -6,4 +6,5 @@
     <string name="settings_export_all_hint_android">JSON includes the time milestone. CSV contains every streak entry.</string>
     <string name="time_streak_seconds">seconds</string>
     <string name="common_scroll_to_top">Scroll to top</string>
+    <string name="stats_average_per_month">Average per month</string>
 </resources>

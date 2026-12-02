@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "WifiVault"
+rootProject.name = "WifiVaultAndroid"
 include(":app")

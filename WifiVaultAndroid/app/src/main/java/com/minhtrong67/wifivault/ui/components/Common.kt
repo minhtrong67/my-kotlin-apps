@@ -128,7 +128,7 @@ fun StatCard(
                 Icon(icon, null, tint = onContainer, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.height(22.dp))
-            Text(value, style = MaterialTheme.typography.displaySmall, color = onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = MaterialTheme.typography.displaySmallEmphasized, color = onContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(label, style = MaterialTheme.typography.bodyMedium, color = onContainer.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -200,9 +200,12 @@ fun SectionCard(
     }
 }
 
-/** Vuốt phải để sửa, vuốt trái để xoá. Thẻ luôn tự trượt về vị trí cũ sau khi kích hoạt hành động. */
+/**
+ * Vuốt phải để sửa, vuốt trái để xoá. Thẻ luôn tự trượt về vị trí cũ sau khi kích hoạt hành động
+ * (việc xoá thật sự do hộp thoại xác nhận quyết định).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-@Suppress("DEPRECATION") // overload confirmValueChange vẫn là API ổn định trong Material3 1.4
+@Suppress("DEPRECATION") // overload confirmValueChange vẫn dùng được và ổn định trong Material3
 @Composable
 fun SwipeRow(
     onEdit: () -> Unit,
@@ -228,6 +231,7 @@ fun SwipeRow(
         backgroundContent = {
             val dir = state.dismissDirection
             val scheme = MaterialTheme.colorScheme
+            val toEdit = dir == SwipeToDismissBoxValue.StartToEnd
             val bg by animateColorAsState(
                 when (dir) {
                     SwipeToDismissBoxValue.StartToEnd -> scheme.secondaryContainer
@@ -236,16 +240,23 @@ fun SwipeRow(
                 },
                 label = "swipeBg",
             )
-            val toEdit = dir == SwipeToDismissBoxValue.StartToEnd
+            val fg = if (toEdit) scheme.onSecondaryContainer else scheme.onErrorContainer
             Box(
-                Modifier.fillMaxSize().clip(shape).background(bg).padding(horizontal = 26.dp),
+                Modifier.fillMaxSize().clip(shape).background(bg).padding(horizontal = 24.dp),
                 contentAlignment = if (toEdit) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
                 if (dir != SwipeToDismissBoxValue.Settled) {
-                    Icon(
-                        if (toEdit) Icons.Outlined.Edit else Icons.Outlined.Delete, null,
-                        tint = if (toEdit) scheme.onSecondaryContainer else scheme.onErrorContainer,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (toEdit) {
+                            Icon(Icons.Outlined.Edit, null, tint = fg)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.common_edit), color = fg, style = MaterialTheme.typography.labelLarge)
+                        } else {
+                            Text(stringResource(R.string.common_delete), color = fg, style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Outlined.Delete, null, tint = fg)
+                        }
+                    }
                 }
             }
         },

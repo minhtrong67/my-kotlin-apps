@@ -8,7 +8,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -22,8 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -60,17 +57,6 @@ private val AppShapes = Shapes(
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
-
-/** Dùng font hệ thống của thiết bị; chỉ làm đậm hơn ở tiêu đề (tinh thần "emphasized" của Expressive). */
-private val AppTypography: Typography = Typography().let { base ->
-    fun TextStyle.bold() = copy(fontWeight = FontWeight.Bold)
-    base.copy(
-        displayLarge = base.displayLarge.bold(), displayMedium = base.displayMedium.bold(), displaySmall = base.displaySmall.bold(),
-        headlineLarge = base.headlineLarge.bold(), headlineMedium = base.headlineMedium.bold(), headlineSmall = base.headlineSmall.bold(),
-        titleLarge = base.titleLarge.bold(), titleMedium = base.titleMedium.bold(), titleSmall = base.titleSmall.bold(),
-        labelLarge = base.labelLarge.bold(), labelMedium = base.labelMedium.bold(), labelSmall = base.labelSmall.bold(),
-    )
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -112,7 +98,6 @@ fun StreakLoggerTheme(settings: AppSettings, content: @Composable () -> Unit) {
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
             shapes = AppShapes,
-            typography = AppTypography,
             content = content,
         )
     }

@@ -1,83 +1,217 @@
-# Wifi Vault — Android (Kotlin · Jetpack Compose · Material 3 Expressive · Firebase)
+<div align="center">
 
-Bản Android native của web app **Wifi Vault** (React + Firebase). Dùng **chung dự án Firebase, đăng nhập Google và dữ liệu Firestore**
-(`users/{uid}/wifis`, `users/{uid}/categories`) nên web và Android đồng bộ realtime với nhau.
+<img src="store/ic_launcher-playstore.png" width="128" alt="Wifi Vault icon" />
 
-## Cài đặt (làm một lần)
+# Wifi Vault for Android
 
-1. **Cấu hình Firebase nằm trong `.env`** (thư mục gốc, đã nằm trong `.gitignore`). Sao chép `.env.example` thành `.env` và điền giá trị
-   từ Firebase Console → *Project settings → Your apps → Android* (package `com.minhtrong67.wifivault`).
-   Gradle đọc `.env` lúc build rồi đưa vào `BuildConfig`; app khởi tạo Firebase bằng code (`WifiVaultApplication`),
-   nên **không cần `google-services.json`** và plugin google-services đã được bỏ. Trên CI, đặt cùng tên biến môi trường thay cho `.env`.
-2. **Đăng ký SHA-1** (bắt buộc cho Google Sign-In): chạy `./gradlew signingReport`, copy SHA-1 của biến thể `debug` vào
-   *Project settings → Your apps → Android → Add fingerprint* (khi phát hành, thêm cả SHA-1 của keystore release / Play App Signing).
-3. *Authentication → Sign-in method*: đảm bảo **Google** đã bật (web đang dùng sẵn).
-4. *Firestore → Rules*: giữ nguyên rules của bản web (xem `firestore.rules`).
-5. Mở thư mục bằng **Android Studio** (bản mới nhất), *Sync* rồi *Run*.
+**Your wifi passwords in one safe place.**
+A native Android port of the Wifi Vault web app, built with Kotlin, Jetpack Compose, Material 3 Expressive and Firebase.
 
-> Lần đầu mở, nếu thiếu `gradle-wrapper.jar`, Android Studio sẽ tự xử lý; hoặc chạy `gradle wrapper --gradle-version 8.13`.
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?logo=firebase&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-### Build bản release đã ký (`app-release.apk`)
+</div>
 
-Chạy `./gradlew assembleRelease` → file nằm ở `app/build/outputs/apk/release/app-release.apk` (đã ký, cài thẳng được).
-- **Mặc định** (không khai báo gì): ký bằng **debug keystore** (`~/.android/debug.keystore`), nên SHA-1 chính là SHA-1 `debug` từ
-  `./gradlew signingReport`. Nếu bạn đã thêm SHA-1 này vào Firebase thì Google Sign-In chạy ngay. Phù hợp để dùng cá nhân.
-- **Keystore riêng** (khuyên dùng khi phát hành): tạo keystore, điền `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` trong `.env`,
-  rồi thêm SHA-1 của keystore đó vào Firebase:
-  ```
-  keytool -genkeypair -v -keystore wifivault-release.jks -alias wifivault -keyalg RSA -keysize 2048 -validity 10000
-  keytool -list -v -keystore wifivault-release.jks -alias wifivault   # xem SHA-1
-  ```
-  Nếu phát hành lên Google Play với Play App Signing, thêm cả SHA-1 *App signing key* trong Play Console.
+---
 
-### Về bảo mật
-`.env` giúp khoá/ID không bị đẩy lên Git, nhưng các giá trị này vẫn nằm trong APK khi build (Firebase API key vốn không phải bí mật tuyệt đối).
-Bảo vệ thật sự đến từ: **Firestore rules** theo từng user (đã có), **giới hạn API key** theo package + SHA-1 trong Google Cloud Console
-(*APIs & Services → Credentials*), và có thể bật **Firebase App Check**.
+## Overview
 
-## Tính năng (tương đương bản web)
+Wifi Vault stores wifi names and passwords, grouped by category, and syncs them in real time with the
+[web version](#web-app-compatibility) through the same Firebase project. Sign in with Google, and your data follows you
+across phone and browser — with offline support built in.
 
-| Màn hình | Nội dung |
+## Features
+
+| Area | What you get |
 |---|---|
-| Đăng nhập | Google qua Credential Manager, hình trang trí Expressive chuyển động chậm |
-| Trang chủ | Lời chào, thẻ số liệu (đếm lên), 5 wifi thêm gần đây |
-| Wifi | Tìm kiếm, lọc theo danh mục, 5 kiểu sắp xếp, thêm/sửa (bottom sheet), xoá, hiện/ẩn & sao chép mật khẩu, vuốt phải = sửa, vuốt trái = xoá |
-| Danh mục | Thêm, đổi tên (cập nhật cả wifi liên quan), xoá (chặn nếu còn wifi), tìm kiếm |
-| Thống kê | 4 thẻ số liệu, biểu đồ vòng theo danh mục, xuất báo cáo **PDF / PNG** |
-| Cài đặt | Sáng/tối/hệ thống, 12 màu chủ đề + **Dynamic Color** (Android 12+), cỡ chữ, ngôn ngữ (Tự động/VI/EN), trang mặc định, xuất/nhập **CSV · XLSX · JSON**, khôi phục mặc định, đăng xuất, ghi công |
+| **Sign-in** | Google sign-in via Credential Manager |
+| **Home** | Greeting, live counters, recently added networks |
+| **Wifi** | Search, category filter, 5 sort modes, add, show / hide and copy password, **swipe right to edit, swipe left to delete** (delete asks for confirmation) |
+| **Categories** | Add, search, **swipe right to rename** (updates related wifi), **swipe left to delete** (blocked while in use) |
+| **Statistics** | Totals, category with the most and fewest wifi, labeled donut chart with percentages, wavy progress legend, **PDF / PNG report export** |
+| **Settings** | Light / dark / auto, 12 theme colors + Dynamic Color (Android 12+), text size, language (Auto / Vietnamese / English), start page, **export / import all data (CSV or JSON)**, reset |
+| **Navigation** | Swipe left / right between screens (on list items the swipe edits / deletes instead), or tap the navigation bar |
+| **Offline** | Firestore offline cache — writes appear instantly and sync when back online |
 
-Chi tiết giữ nguyên từ web: ràng buộc dữ liệu (tên ≤ 32, mật khẩu 8–63, ghi chú ≤ 200, danh mục ≤ 30), ID document theo hash tên
-(`wifiId`) nên nhập lại cùng tên sẽ **ghi đè thay vì tạo bản sao**, màu theo danh mục, xác nhận trước khi nhập.
+### Material 3 Expressive
 
-## Khác biệt có chủ đích so với web
+Built on `androidx.compose.material3:material3:1.5.0`:
 
-- Ghi dữ liệu **không chờ máy chủ** (Firestore ghi cache cục bộ trước) → giao diện phản hồi tức thì, dùng được cả khi mất mạng.
-- Mật khẩu được sao chép kèm cờ *sensitive* (Android 13+ không hiện nội dung trong bản xem trước clipboard).
-- `allowBackup=false` để mật khẩu không bị sao lưu ra ngoài.
-- Sửa wifi không còn hộp thoại xác nhận (đã có form kiểm tra dữ liệu) để thao tác nhanh hơn; xoá vẫn có xác nhận.
-- Chưa có chọn font (web dùng Google Fonts); Android dùng font hệ thống.
+- `MaterialExpressiveTheme` with `MotionScheme.expressive()` (spring physics)
+- `MaterialShapes` (cookie / sunny / clover) for badges and decorations
+- Emphasized typography, `ShortNavigationBar`, connected button groups (`ToggleButton`), `ButtonDefaults.shapes()` press-morphing buttons
+- `LoadingIndicator` and `LinearWavyProgressIndicator`
+- Color palettes generated with `PaletteStyle.Expressive` ([MaterialKolor](https://github.com/jordond/MaterialKolor))
+- Adaptive launcher icon (with monochrome layer for themed icons)
 
-## Cấu trúc
+## Tech stack
+
+| | |
+|---|---|
+| Language / UI | Kotlin 2.3, Jetpack Compose, Material 3 Expressive (BOM `2026.11.01`) |
+| Architecture | Single-activity, `AndroidViewModel` + `StateFlow`, repository layer |
+| Backend | Firebase Authentication, Cloud Firestore |
+| Local | Jetpack DataStore (settings), Storage Access Framework (import / export) |
+| Build | Gradle 9.3.1 (Kotlin DSL), AGP 9.1.1, JDK 17, `minSdk 26`, `compileSdk 37`, `targetSdk 36` |
+
+## Getting started
+
+### 1. Prerequisites
+
+- A recent **Android Studio** that supports AGP 9.1 (use *Help → Check for Updates*)
+- **Android SDK Platform 37** (*SDK Manager → SDK Platforms*) and JDK 17
+- A Firebase project with **Authentication → Google** and **Firestore** enabled (the same project as the web app)
+
+### 2. Register the Android app in Firebase
+
+1. Firebase Console → *Project settings* → *Your apps* → **Add app → Android**, package name `com.minhtrong67.wifivault`.
+2. Add your signing certificate **SHA-1** under *Add fingerprint*. Get it with:
+   ```bash
+   ./gradlew signingReport
+   ```
+   Add the SHA-1 of every key you sign with (debug, your release keystore, and the Play App Signing key if you publish).
+3. Copy the values from the generated `google-services.json` into `.env` (next step).
+
+### 3. Configure `.env`
+
+The app does **not** use `google-services.json` or the google-services plugin. Firebase is initialised in code
+(`WifiVaultApplication`) from values read at build time.
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Source in `google-services.json` |
+|---|---|
+| `FIREBASE_PROJECT_ID` | `project_info.project_id` |
+| `FIREBASE_PROJECT_NUMBER` | `project_info.project_number` |
+| `FIREBASE_APP_ID` | `client[0].client_info.mobilesdk_app_id` |
+| `FIREBASE_API_KEY` | `client[0].api_key[0].current_key` |
+| `FIREBASE_STORAGE_BUCKET` | `project_info.storage_bucket` |
+| `FIREBASE_WEB_CLIENT_ID` | `oauth_client` entry with `client_type: 3` |
+
+`.env` is git-ignored. On CI, set the same names as environment variables instead.
+
+### 4. Firestore rules
+
+Reuse the web app's rules (see [`firestore.rules`](firestore.rules)): each user can only read and write their own data.
+
+### 5. Run
+
+Open the folder in Android Studio, let Gradle sync, then **Run**.
+
+## Building the release APK
+
+```bash
+./gradlew assembleRelease
+```
+
+Output: `app/build/outputs/wifi-vault/release/wifi-vault.apk` (signed, ready to install).
+The build copies the signed APK to this name after `assembleRelease` (AGP 9 no longer supports renaming outputs in place).
+
+| Signing mode | How |
+|---|---|
+| **Default** | Signed with the debug keystore (`~/.android/debug.keystore`). Its SHA-1 matches `./gradlew signingReport` → *debug*. Fine for personal use. |
+| **Your own keystore** | Set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` in `.env`, then register that key's SHA-1 in Firebase. |
+
+Create a keystore and read its SHA-1:
+
+```bash
+keytool -genkeypair -v -keystore wifivault-release.jks -alias wifivault -keyalg RSA -keysize 2048 -validity 10000
+keytool -list -v -keystore wifivault-release.jks -alias wifivault
+```
+
+> The `*.jks` / `*.keystore` files are git-ignored. Never commit them.
+
+## Project structure
 
 ```
-app/src/main/java/com/minhtrong67/wifivault/
-├─ MainActivity.kt, AppViewModel.kt
-├─ data/   Models · Validation (wifiId…) · VaultRepository (Firestore) · AuthRepository · SettingsRepository (DataStore)
-│          FileIO (CSV/JSON/XLSX) · ReportExporter (PDF/PNG)
-├─ ui/     AppRoot (điều hướng) · theme/ (M3 Expressive) · components/ · screens/
-└─ util/   Contracts (SAF, clipboard)
-store/     ic_launcher-playstore.png (512px) · icon-preview.png
+WifiVaultAndroid/
+├─ .env.example            Firebase + signing variables (copy to .env)
+├─ firestore.rules         Security rules (same as the web app)
+├─ store/                  Play Store icon (512 px) and icon preview
+└─ app/src/main/
+   ├─ java/com/minhtrong67/wifivault/
+   │  ├─ MainActivity.kt · WifiVaultApplication.kt · AppViewModel.kt
+   │  ├─ data/        Models · Validation · VaultRepository (Firestore) · AuthRepository
+   │  │               SettingsRepository (DataStore) · FileIO (CSV/JSON) · ReportExporter (PDF/PNG)
+   │  ├─ ui/          AppRoot (pager navigation) · theme/ · components/ · screens/
+   │  └─ util/        Storage Access Framework contracts, secure clipboard
+   └─ res/            Strings (en, vi), adaptive icon, themes
 ```
 
-## Ghi chú về Material 3 Expressive
+## Data & compatibility
 
-Các API Expressive chính thức (`MaterialExpressiveTheme`, `MotionScheme.expressive()`, `MaterialShapes`) chỉ công khai ở bản Material3 **1.5.0-alpha**;
-bản ổn định (1.4.x) để chúng ở dạng `internal`. Để build ổn định, project dùng Material3 ổn định và tự tái tạo phong cách Expressive:
-bảng màu `PaletteStyle.Expressive` (MaterialKolor), hình cookie/sunny dựng bằng `graphics-shapes` (cùng công thức với `MaterialShapes`),
-góc bo lớn, typography đậm và chuyển động lò xo. Khi Material3 phát hành bản ổn định có API Expressive, có thể thay `PolygonShape`
-bằng `MaterialShapes.Cookie9Sided.toShape()` và `MaterialTheme` bằng `MaterialExpressiveTheme`.
+### Web app compatibility
 
-## Icon
+Data lives in the same Firestore paths as the web app:
 
-Adaptive icon theo phong cách Material 3 Expressive: cookie 9 cạnh bo mềm + sóng wifi + ổ khoá, nền tonal có blob "sunny".
-Có lớp **monochrome** cho themed icons (Android 13+). File: `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi-v26/`.
+```
+users/{uid}/wifis/{wifiId}        name, password, category, note, createdAt, updatedAt
+users/{uid}/categories/{catId}    name, createdAt
+```
+
+`wifiId` is a hash of the normalised wifi name (identical to the web implementation), so importing or adding a wifi with
+an existing name **overwrites** it instead of creating a duplicate.
+
+### Limits
+
+| Field | Rule |
+|---|---|
+| Wifi name | 1–32 characters, unique (case/diacritic-insensitive) |
+| Password | 8–63 characters |
+| Category | 1–30 characters, unique |
+| Note | up to 200 characters |
+
+### Import / export format
+
+One file contains everything. Importing shows a confirmation with counts before changing data.
+
+**JSON**
+
+```json
+{
+  "wifis": [{ "name": "Home", "password": "secret123", "category": "Family", "note": "" }],
+  "categories": [{ "name": "Family" }]
+}
+```
+
+**CSV** (UTF-8 with BOM; `,` or `;` delimiter accepted on import)
+
+```csv
+type,name,password,category,note
+category,Family,,,
+wifi,Home,secret123,Family,
+```
+
+Files exported from the web app (wifi-only CSV / JSON) can be imported as well.
+
+## Security notes
+
+- `.env` keeps Firebase configuration out of source control, but values are compiled into the APK — Firebase API keys are
+  identifiers, not secrets. Real protection comes from **Firestore rules**, **API key restrictions** (package name + SHA-1 in
+  Google Cloud Console → Credentials), and optionally **Firebase App Check**.
+- Passwords are copied with the Android "sensitive content" flag (hidden from clipboard previews on Android 13+).
+- `allowBackup` is disabled so passwords are not included in device backups.
+- Exported CSV / JSON files contain passwords in plain text — store them carefully.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Missing FIREBASE_…` during Gradle sync | Create `.env` from `.env.example`, or set the variables in the environment. |
+| Google sign-in fails or shows "no credentials" | Add the SHA-1 of the key you signed with in Firebase, make sure Google sign-in is enabled, and keep `FIREBASE_WEB_CLIENT_ID` as the `client_type: 3` ID. |
+| Data does not load | Check your connection and Firestore rules; the app shows a message when the listener fails. |
+| Release APK rejected as "not signed" | Use `assembleRelease` (not `bundle`) and check the signing mode above. |
+| `requires compile against version 37` / `requires Android Gradle plugin 9.1.0 or higher` | Compose 1.13 and Material 3 1.5.0 need AGP 9.1+ and `compileSdk 37`. Update Android Studio, install SDK Platform 37, and let Gradle use the wrapper (9.3.1). |
+
+## License
+
+[MIT](LICENSE)
+
+## Credits
+
+Designed and developed by **minhtrong67** with **Claude Sonnet 5.5** (Anthropic) as AI assistant.

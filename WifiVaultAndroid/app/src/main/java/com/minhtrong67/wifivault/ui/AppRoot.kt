@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.wifivault.ui
 
 import android.graphics.Color as AColor
@@ -10,12 +12,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
@@ -29,8 +33,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,11 +54,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.minhtrong67.wifivault.AppViewModel
 import com.minhtrong67.wifivault.R
 import com.minhtrong67.wifivault.data.AppSettings
@@ -85,7 +85,7 @@ fun WifiVaultApp(vm: AppViewModel) {
                 label = "auth",
             ) { p ->
                 when (p) {
-                    1 -> LoginScreen(onSignIn = { vm.signIn(it) })
+                    1 -> LoginScreen(events = vm.events, onSignIn = { vm.signIn(it) })
                     2 -> lastUser?.let { MainScaffold(vm, it, s) }
                     else -> Box(Modifier.fillMaxSize())
                 }
@@ -119,14 +119,16 @@ private val Tabs = listOf(
 
 @Composable
 private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSettings) {
-    val nav = rememberNavController()
-    // Chỉ lấy trang khởi động một lần: đổi cài đặt "Trang mặc định" không được làm NavHost dựng lại và đẩy người dùng ra khỏi màn Cài đặt
-    val startRoute = remember { settings.startPage.route }
-    val route = nav.currentBackStackEntryAsState().value?.destination?.route
     val vault by vm.vault.collectAsStateWithLifecycle()
     val filters by vm.filters.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Chỉ lấy trang khởi động một lần: đổi cài đặt "Trang khởi động" không được đẩy người dùng ra khỏi màn Cài đặt
+    val startPage = remember { Tabs.indexOfFirst { it.route == settings.startPage.route }.coerceAtLeast(0) }
+    val pager = rememberPagerState(initialPage = startPage) { Tabs.size }
+    fun go(page: Int) { scope.launch { pager.animateScrollToPage(page) } }
 
     LaunchedEffect(Unit) {
         vm.events.collect { m ->
@@ -137,22 +139,17 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
         }
     }
 
-    fun go(r: String) = nav.navigate(r) {
-        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar {
-                Tabs.forEach { t ->
-                    val selected = route == t.route
-                    NavigationBarItem(
+            // Thanh điều hướng Expressive (hình viên thuốc, chuyển động lò xo)
+            ShortNavigationBar {
+                Tabs.forEachIndexed { i, t ->
+                    val selected = pager.currentPage == i
+                    ShortNavigationBarItem(
                         selected = selected,
-                        onClick = { if (!selected) go(t.route) },
+                        onClick = { if (!selected) go(i) },
                         icon = { Icon(if (selected) t.selectedIcon else t.icon, null) },
                         label = { Text(stringResource(t.label)) },
                     )
@@ -160,27 +157,24 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
             }
         },
     ) { pad ->
-        NavHost(
-            navController = nav,
-            startDestination = startRoute,
-            modifier = Modifier.padding(bottom = pad.calculateBottomPadding()),
-            // Chuyển trang kiểu "fade through" của Material: mờ dần rồi hiện trang mới phóng nhẹ lên
-            enterTransition = { fadeIn(tween(240, delayMillis = 90)) + scaleIn(tween(240, delayMillis = 90), initialScale = 0.96f) },
-            exitTransition = { fadeOut(tween(90)) },
-            popEnterTransition = { fadeIn(tween(240, delayMillis = 90)) + scaleIn(tween(240, delayMillis = 90), initialScale = 0.96f) },
-            popExitTransition = { fadeOut(tween(90)) },
-        ) {
-            composable("home") {
-                HomeScreen(
+        // Vuốt ngang để chuyển màn hình; giữ sẵn tất cả trang nên vị trí cuộn không bị mất
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()),
+            beyondViewportPageCount = Tabs.size - 1,
+            key = { Tabs[it].route },
+        ) { page ->
+            when (Tabs[page].route) {
+                "home" -> HomeScreen(
                     user = user, vault = vault,
-                    onSeeAll = { go("wifi") },
-                    onOpenWifi = { name -> vm.updateFilters { it.copy(query = name, category = "") }; go("wifi") },
+                    onSeeAll = { go(1) },
+                    onOpenWifi = { name -> vm.updateFilters { it.copy(query = name, category = "") }; go(1) },
                 )
+                "wifi" -> WifiScreen(vm, vault, filters)
+                "categories" -> CategoriesScreen(vm, vault)
+                "stats" -> StatsScreen(vm, vault)
+                else -> SettingsScreen(vm, user, settings, vault)
             }
-            composable("wifi") { WifiScreen(vm, vault, filters) }
-            composable("categories") { CategoriesScreen(vm, vault) }
-            composable("stats") { StatsScreen(vm, vault) }
-            composable("settings") { SettingsScreen(vm, user, settings, vault) }
         }
     }
 }

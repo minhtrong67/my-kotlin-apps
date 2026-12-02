@@ -1,28 +1,31 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.wifivault.ui.screens
+
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +49,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.minhtrong67.wifivault.R
 import com.minhtrong67.wifivault.data.Category
-import com.minhtrong67.wifivault.data.Limits
 import com.minhtrong67.wifivault.data.Msg
 import com.minhtrong67.wifivault.data.Wifi
 import com.minhtrong67.wifivault.data.WifiErrors
@@ -54,11 +56,16 @@ import com.minhtrong67.wifivault.data.WifiInput
 import com.minhtrong67.wifivault.data.normalizeWifi
 import com.minhtrong67.wifivault.data.validateWifi
 import com.minhtrong67.wifivault.data.wifiId
+import com.minhtrong67.wifivault.ui.components.DropdownField
 import com.minhtrong67.wifivault.ui.components.resolve
 import kotlinx.coroutines.launch
 
-/** Bottom sheet thêm/sửa wifi. Tự trim, kiểm tra ràng buộc và chặn trùng tên trước khi lưu. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * Bottom sheet thêm/sửa wifi.
+ * Chống nháy (flicker): sheet tự xử lý inset = 0, còn nội dung chỉ áp dụng MỘT lớp inset (thanh điều hướng ∪ bàn phím)
+ * nên khi bàn phím mở/đóng, sheet không bị đo lại hai lần.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WifiFormSheet(
     initial: Wifi?,
@@ -88,31 +95,38 @@ fun WifiFormSheet(
         if (!errs.hasAny) { onSubmit(data); close() }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    val fieldShape = RoundedCornerShape(16.dp)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(if (initial == null) R.string.wifi_add else R.string.wifi_edit_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
             )
             OutlinedTextField(
                 value = name, onValueChange = { name = it; errors = errors.copy(name = null) },
                 label = { Text(stringResource(R.string.wifi_form_name)) },
                 isError = errors.name != null,
-                supportingText = { Text(errors.name?.resolve() ?: "${name.length}/${Limits.NAME}") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                supportingText = errors.name?.let { { Text(it.resolve()) } },
+                singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             OutlinedTextField(
                 value = password, onValueChange = { password = it; errors = errors.copy(password = null) },
                 label = { Text(stringResource(R.string.wifi_form_password)) },
                 isError = errors.password != null,
-                supportingText = {
-                    Text(errors.password?.resolve() ?: stringResource(R.string.wifi_form_pass_hint, Limits.PASS_MIN, Limits.PASS_MAX))
-                },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                supportingText = errors.password?.let { { Text(it.resolve()) } },
+                singleLine = true, shape = fieldShape, modifier = Modifier.fillMaxWidth(),
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Next),
                 trailingIcon = {
@@ -124,34 +138,32 @@ fun WifiFormSheet(
                     }
                 },
             )
-            Text(stringResource(R.string.wifi_form_category), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.forEach { c ->
-                    FilterChip(
-                        selected = category == c.name,
-                        onClick = { category = c.name; errors = errors.copy(category = null) },
-                        label = { Text(c.name) },
-                        leadingIcon = if (category == c.name) {
-                            { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) }
-                        } else null,
-                    )
+            Column {
+                DropdownField(
+                    label = stringResource(R.string.wifi_form_category),
+                    selectedText = category,
+                    options = categories,
+                    optionLabel = { it.name },
+                    isSelected = { it.name == category },
+                    onSelect = { category = it.name; errors = errors.copy(category = null) },
+                    isError = errors.category != null,
+                )
+                errors.category?.let {
+                    Text(it.resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
                 }
             }
-            errors.category?.let { Text(it.resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             OutlinedTextField(
                 value = note, onValueChange = { note = it; errors = errors.copy(note = null) },
                 label = { Text(stringResource(R.string.wifi_form_note)) },
                 isError = errors.note != null,
-                supportingText = { Text(errors.note?.resolve() ?: "${note.length}/${Limits.NOTE}") },
-                minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                supportingText = errors.note?.let { { Text(it.resolve()) } },
+                minLines = 2, maxLines = 3, shape = fieldShape, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
-            Spacer(Modifier.height(2.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalButton({ close() }, Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.common_cancel)) }
-                Button({ submit() }, Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.common_save)) }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledTonalButton(onClick = { close() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.common_cancel)) }
+                Button(onClick = { submit() }, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(52.dp)) { Text(stringResource(R.string.common_save)) }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

@@ -1,6 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -21,7 +22,7 @@ fun env(key: String): String =
 
 android {
     namespace = "com.minhtrong67.wifivault"
-    compileSdk = 36
+    compileSdk = 37 // Compose 1.13 / Material3 1.5.0 yêu cầu compileSdk 37 (targetSdk giữ nguyên 36)
 
     defaultConfig {
         applicationId = "com.minhtrong67.wifivault"
@@ -75,13 +76,28 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
+// Đặt tên APK: AGP 9 không còn applicationVariants/outputFileName nên sao chép APK đã ký sang tên mới.
+// Kết quả: app/build/outputs/wifi-vault/<variant>/wifi-vault.apk (tự chạy sau assembleRelease / assembleDebug)
+androidComponents {
+    onVariants { variant ->
+        val capName = variant.name.replaceFirstChar { it.uppercase() }
+        val copyApk = tasks.register<Copy>("copy${capName}Apk") {
+            from(variant.artifacts.get(SingleArtifact.APK))
+            include("*.apk")
+            into(layout.buildDirectory.dir("outputs/wifi-vault/${variant.name}"))
+            rename { "wifi-vault.apk" }
+        }
+        tasks.matching { it.name == "assemble$capName" }.configureEach { finalizedBy(copyApk) }
+    }
+}
+
 dependencies {
     // Compose + Material 3 (Expressive)
-    implementation(platform("androidx.compose:compose-bom:2025.10.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material3:material3:1.5.0") // Material 3 Expressive ổn định (1.4.x chưa có đủ API)
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.graphics:graphics-shapes:1.1.0")
@@ -94,7 +110,6 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.navigation:navigation-compose:2.9.5")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
 
     // Firebase (Auth + Firestore) + đăng nhập Google qua Credential Manager
@@ -107,5 +122,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     // Sinh bảng màu Material 3 Expressive từ màu hạt (tương đương material-color-utilities ở bản web)
-    implementation("com.materialkolor:material-kolor:4.0.5")
+    implementation("com.materialkolor:material-kolor:4.1.0")
 }

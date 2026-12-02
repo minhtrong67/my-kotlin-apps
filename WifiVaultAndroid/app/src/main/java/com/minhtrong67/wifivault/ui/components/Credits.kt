@@ -33,7 +33,7 @@ import com.minhtrong67.wifivault.R
 import com.minhtrong67.wifivault.ui.theme.CookieShape
 
 const val AUTHOR = "minhtrong67"
-const val AI = "Claude"
+const val AI = "Claude Sonnet 5.5"
 
 /** Một dòng gọn ghi công tác giả + AI hỗ trợ (màn hình đăng nhập) */
 @Composable

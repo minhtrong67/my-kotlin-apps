@@ -48,18 +48,19 @@ import com.minhtrong67.wifivault.ui.theme.rememberAccent
 @Composable
 fun HomeScreen(user: AuthState.SignedIn, vault: VaultUi, onSeeAll: () -> Unit, onOpenWifi: (String) -> Unit) {
     val s = MaterialTheme.colorScheme
-    val first = user.name.orEmpty().trim().split(' ').lastOrNull().orEmpty()
+    // Tên đầy đủ trong tài khoản Google (không cắt còn từ cuối); thiếu tên thì lấy phần trước @ của email
+    val displayName = user.name?.trim()?.takeIf { it.isNotEmpty() } ?: user.email?.substringBefore('@').orEmpty()
     val recent = remember(vault.wifis) { vault.wifis.sortedByDescending { it.createdAt }.take(5) }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item {
-            Column(Modifier.statusBarsPadding().padding(top = 28.dp, start = 4.dp, end = 4.dp)) {
+            Column(Modifier.statusBarsPadding().padding(top = 12.dp, start = 4.dp, end = 4.dp)) {
                 Text(
-                    if (first.isNotEmpty()) stringResource(R.string.home_hello, first) else stringResource(R.string.home_hello_anon),
-                    style = MaterialTheme.typography.headlineLarge, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    if (displayName.isNotEmpty()) stringResource(R.string.home_hello, displayName) else stringResource(R.string.home_hello_anon),
+                    style = MaterialTheme.typography.headlineLargeEmphasized, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.home_subtitle), style = MaterialTheme.typography.bodyLarge, color = s.onSurfaceVariant)

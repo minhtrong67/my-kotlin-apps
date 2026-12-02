@@ -52,20 +52,15 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-enum class ImportKind { WIFI, CATEGORIES }
-
 /** Kế hoạch nhập đang chờ người dùng xác nhận */
 data class ImportPlan(
-    val kind: ImportKind,
     val wifiRows: List<WifiInput>,
     val catRows: List<String>,
-    val fresh: Int,
-    val overwritten: Int,
+    val wifiFresh: Int,
+    val wifiOverwritten: Int,
+    val catFresh: Int,
     val skipped: Int,
-) {
-    val total: Int
-        get() = fresh + overwritten
-}
+)
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val authRepo = AuthRepository(app)
@@ -176,14 +171,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val cats = v.categories.sortedWith(compareBy<Category>({ it.createdAt }, { it.name }))
                 context.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
                     if (req.kind == ExportKind.REPORT) ReportExporter.export(context, out, req.format, buildReport(v))
-                    else FileIO.write(out, req, wifis, cats)
+                    else FileIO.write(out, req.format, wifis, cats)
                 }
-                when (req.kind) {
-                    ExportKind.WIFI -> say(R.string.data_exported, wifis.size, req.format.label)
-                    ExportKind.CATEGORIES -> say(R.string.data_exported, cats.size, req.format.label)
-                    ExportKind.ALL -> say(R.string.data_exported_all, wifis.size, cats.size, req.format.label)
-                    ExportKind.REPORT -> say(R.string.stats_export_done, req.format.label)
-                }
+                if (req.kind == ExportKind.REPORT) say(R.string.stats_export_done, req.format.label)
+                else say(R.string.data_exported, wifis.size, cats.size, req.format.label)
             } catch (e: Exception) {
                 say(if (req.kind == ExportKind.REPORT) R.string.stats_export_fail else R.string.data_export_fail)
             }
@@ -191,15 +182,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun buildReport(v: VaultUi): ReportData {
-        val byCat = v.wifis.groupingBy { it.category }.eachCount().entries
+        val counts = v.categories.map { c -> c to v.wifis.count { it.category == c.name } }
+        val top = counts.sortedWith(compareBy({ -it.second }, { it.first.name })).firstOrNull()
+        val bottom = counts.sortedWith(compareBy({ it.second }, { it.first.name })).firstOrNull()
+        val slices = v.wifis.groupingBy { it.category }.eachCount().entries
             .sortedWith(compareBy({ -it.value }, { it.key }))
-        val avg = if (v.wifis.isEmpty()) "0" else "%.1f".format(v.wifis.sumOf { it.password.length }.toDouble() / v.wifis.size)
+            .map { ReportSlice(it.key, it.value, Accents[v.accentOf(it.key) % Accents.size].toArgb()) }
         return ReportData(
             total = v.wifis.size,
             categoriesCount = v.categories.size,
-            avgLength = avg,
-            withNote = v.wifis.count { it.note.isNotEmpty() },
-            slices = byCat.map { ReportSlice(it.key, it.value, Accents[v.accentOf(it.key) % Accents.size].toArgb()) },
+            topName = top?.first?.name ?: "—", topCount = top?.second ?: 0,
+            bottomName = bottom?.first?.name ?: "—", bottomCount = bottom?.second ?: 0,
+            slices = slices,
         )
     }
 
@@ -207,32 +201,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _plan = MutableStateFlow<ImportPlan?>(null)
     val importPlan: StateFlow<ImportPlan?> = _plan
 
-    fun prepareImport(context: Context, uri: Uri, kind: ImportKind) {
+    fun prepareImport(context: Context, uri: Uri) {
         val v = vault.value
         viewModelScope.launch {
             try {
                 val plan = withContext(Dispatchers.IO) {
                     val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readCapped(FileIO.MAX_BYTES) }
-                    when (kind) {
-                        ImportKind.WIFI -> {
-                            val rows = FileIO.readWifis(bytes)
-                            val valid = rows.filter { !validateWifi(it).hasAny }
-                            val unique = LinkedHashMap<String, WifiInput>().also { m -> valid.forEach { m[wifiId(it.name)] = it } }
-                            val ids = v.wifis.map { it.id }.toSet()
-                            val over = unique.keys.count { it in ids }
-                            ImportPlan(kind, unique.values.toList(), emptyList(), unique.size - over, over, rows.size - valid.size)
-                        }
-                        ImportKind.CATEGORIES -> {
-                            val names = FileIO.readCategories(bytes)
-                            val validNames = names.filter { validateCategory(it, emptyList()) == null }
-                            val valid = validNames.associateBy { catId(it) }
-                            val ids = v.categories.map { it.id }.toSet()
-                            val fresh = valid.keys.count { it !in ids }
-                            ImportPlan(kind, emptyList(), valid.values.toList(), fresh, valid.size - fresh, names.size - validNames.size)
-                        }
-                    }
+                    val data = FileIO.read(bytes)
+
+                    val validWifis = data.wifis.filter { !validateWifi(it).hasAny }
+                    val unique = LinkedHashMap<String, WifiInput>().also { m -> validWifis.forEach { m[wifiId(it.name)] = it } }
+                    val knownWifis = v.wifis.map { w -> w.id }.toSet()
+                    val over = unique.keys.count { it in knownWifis }
+
+                    val validCats = data.categories.filter { validateCategory(it, emptyList()) == null }
+                    val knownCats = v.categories.map { it.id }.toSet()
+                    // Danh mục mới = danh mục khai báo trong file + danh mục được wifi tham chiếu mà chưa tồn tại
+                    val catFresh = (validCats + unique.values.map { it.category }).distinctBy { catId(it) }.count { catId(it) !in knownCats }
+
+                    ImportPlan(
+                        wifiRows = unique.values.toList(),
+                        catRows = validCats,
+                        wifiFresh = unique.size - over,
+                        wifiOverwritten = over,
+                        catFresh = catFresh,
+                        skipped = (data.wifis.size - validWifis.size) + (data.categories.size - validCats.size),
+                    )
                 }
-                if (plan.total == 0) say(R.string.data_no_valid) else _plan.value = plan
+                if (plan.wifiRows.isEmpty() && plan.catRows.isEmpty()) say(R.string.data_no_valid) else _plan.value = plan
             } catch (e: FileError) {
                 say(e.res)
             } catch (e: Exception) {
@@ -249,18 +245,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val uid = uid ?: return
         val v = vault.value
         val onError = { say(R.string.data_import_fail) }
-        when (plan.kind) {
-            ImportKind.WIFI -> {
-                val (total, updated) = vaultRepo.upsertWifis(
-                    uid, plan.wifiRows, v.wifis.map { it.id }.toSet(), v.categories.map { it.id }.toSet(), onError
-                )
-                say(R.string.data_imported_wifi, total, total - updated, updated)
-            }
-            ImportKind.CATEGORIES -> {
-                val added = vaultRepo.upsertCategories(uid, plan.catRows, v.categories.map { it.id }.toSet(), onError)
-                say(R.string.data_imported_cat, added)
-            }
-        }
+        val catIds = v.categories.map { it.id }.toSet()
+        if (plan.catRows.isNotEmpty()) vaultRepo.upsertCategories(uid, plan.catRows, catIds, onError)
+        if (plan.wifiRows.isNotEmpty()) vaultRepo.upsertWifis(uid, plan.wifiRows, v.wifis.map { it.id }.toSet(), catIds, onError)
+        say(R.string.data_imported, plan.wifiRows.size, plan.catFresh)
     }
 }
 

@@ -6,4 +6,5 @@
     <string name="settings_export_all_hint_android">JSON gồm cả mốc thời gian. CSV gồm toàn bộ mục nhật ký.</string>
     <string name="time_streak_seconds">giây</string>
     <string name="common_scroll_to_top">Lên đầu trang</string>
+    <string name="stats_average_per_month">Trung bình mỗi tháng</string>
 </resources>

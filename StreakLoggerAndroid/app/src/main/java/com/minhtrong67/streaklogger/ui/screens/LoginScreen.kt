@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.streaklogger.ui.screens
 
 import androidx.annotation.DrawableRes
@@ -70,8 +72,8 @@ fun LoginScreen(session: SessionViewModel) {
             ) {
                 BrandMark(size = 128.dp, cookieRotation = angle)
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = cs.onSurface)
-                Text(stringResource(R.string.auth_hero_title), style = MaterialTheme.typography.titleMedium, color = cs.primary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmallEmphasized, color = cs.onSurface)
+                Text(stringResource(R.string.auth_hero_title), style = MaterialTheme.typography.titleMediumEmphasized, color = cs.primary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                 Text(stringResource(R.string.auth_hero_subtitle), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(28.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,7 +88,7 @@ fun LoginScreen(session: SessionViewModel) {
                 color = cs.surfaceContainerLow,
             ) {
                 Column(Modifier.navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(stringResource(R.string.auth_sign_in_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.auth_sign_in_title), style = MaterialTheme.typography.titleLargeEmphasized)
                     Text(stringResource(R.string.auth_sign_in_hint), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Badge(R.drawable.ic_shield_check, stringResource(R.string.auth_badge_secure))
@@ -99,11 +101,11 @@ fun LoginScreen(session: SessionViewModel) {
                         if (loading) {
                             LoadingIndicator(Modifier.size(28.dp))
                             Spacer(Modifier.size(12.dp))
-                            Text(stringResource(R.string.auth_signing_in), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.auth_signing_in), style = MaterialTheme.typography.titleMediumEmphasized)
                         } else {
                             LIcon(R.drawable.ic_log_in, size = 22.dp)
                             Spacer(Modifier.size(12.dp))
-                            Text(stringResource(R.string.auth_google), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.auth_google), style = MaterialTheme.typography.titleMediumEmphasized)
                         }
                     }
                     AnimatedVisibility(state is SignInUi.Error) {

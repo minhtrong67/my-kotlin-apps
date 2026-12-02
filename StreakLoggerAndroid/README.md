@@ -35,6 +35,20 @@ Khác biệt có chủ đích so với web, do đặc thù di động:
 - **Không phân trang**: danh sách cuộn vô hạn, nhóm theo ngày.
 - **Chưa port**: xuất Excel/Word/PDF/PNG và nhập `.xlsx`. Nhập/xuất CSV và JSON hoạt động, định dạng giống bản web (CSV nhận cả tiêu đề tiếng Việt lẫn tiếng Anh, tự nhận dấu `,` `;` hoặc tab; dòng trùng ngày + giờ + thời lượng sẽ ghi đè).
 
+## Material 3 Expressive đã áp dụng
+
+| Nhóm | Áp dụng trong app |
+|---|---|
+| Theme | `MaterialExpressiveTheme` + `MotionScheme.expressive()` (chuyển động lò xo cho mọi component), bo góc lớn |
+| Chữ | Token nhấn mạnh `titleLargeEmphasized`, `headlineMediumEmphasized`, `displayLargeEmphasized`... cho tiêu đề và số lớn |
+| Hình khối | `MaterialShapes.Cookie12Sided/9Sided` (avatar, trạng thái trống, hero), nút và icon button biến hình khi nhấn (`shapes = ButtonDefaults.shapes()`), ô màu biến hình khi chọn |
+| Nút | `ToggleButton` kết nối (`ButtonGroupDefaults.connected*ButtonShapes`) cho chế độ sáng/tối, cỡ chữ, ngôn ngữ |
+| Điều hướng | `ShortNavigationBar` + vuốt ngang chuyển trang bằng `HorizontalPager` |
+| Danh sách | Thẻ nhật ký kiểu segmented list (đầu và cuối nhóm bo lớn, giữa bo nhỏ) |
+| Tiến trình | `LoadingIndicator` biến hình khi đăng nhập/khởi động, `LinearWavyProgressIndicator` khi nhập dữ liệu |
+
+Màu: app giữ bảng màu sinh từ cùng seed với web (19 màu + Material You) thay vì `expressiveLightColorScheme()`, vì hàm đó chỉ có bản sáng và sẽ làm mất sự khớp màu với web.
+
 ## Cấu trúc
 
 ```

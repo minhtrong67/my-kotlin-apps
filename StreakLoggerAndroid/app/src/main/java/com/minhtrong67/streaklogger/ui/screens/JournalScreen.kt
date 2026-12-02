@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.minhtrong67.streaklogger.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -34,6 +37,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -93,7 +99,7 @@ private val FilterSaver = listSaver<JournalFilter, String>(
 
 private sealed interface JournalRow {
     data class Header(val key: String, val date: LocalDate) : JournalRow
-    data class Item(val post: StreakPost) : JournalRow
+    data class Item(val post: StreakPost, val first: Boolean, val last: Boolean) : JournalRow
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
@@ -115,13 +121,13 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
     val groupByDate = filter.sort == SortOrder.NEWEST || filter.sort == SortOrder.OLDEST
     val rows = remember(filtered, groupByDate) {
         buildList<JournalRow> {
-            var last = ""
-            filtered.forEach { p ->
-                if (groupByDate && p.postDate != last) {
-                    last = p.postDate
-                    DateTimes.parseLocalDate(p.postDate)?.let { add(JournalRow.Header("h$last", it)) }
+            if (groupByDate) {
+                filtered.groupBy { it.postDate }.forEach { (date, group) ->
+                    DateTimes.parseLocalDate(date)?.let { add(JournalRow.Header("h$date", it)) }
+                    group.forEachIndexed { i, p -> add(JournalRow.Item(p, i == 0, i == group.lastIndex)) }
                 }
-                add(JournalRow.Item(p))
+            } else {
+                filtered.forEachIndexed { i, p -> add(JournalRow.Item(p, i == 0, i == filtered.lastIndex)) }
             }
         }
     }
@@ -149,10 +155,10 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
             Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "search") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = filter.query, onValueChange = { filter = filter.copy(query = it) }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.common_search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -191,7 +197,7 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                 } else {
                     item(key = "hint") {
                         Text(
-                            "${filtered.size} ${stringResource(R.string.stats_entries)}",
+                            "${filtered.size} ${stringResource(R.string.stats_entries)} · ${stringResource(R.string.common_swipe_hint)}",
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp),
                         )
@@ -200,7 +206,7 @@ fun JournalScreen(data: DataViewModel, listState: LazyListState, modifier: Modif
                         when (row) {
                             is JournalRow.Header -> stickyHeader(key = row.key) { DateHeader(row.date) }
                             is JournalRow.Item -> item(key = row.post.id) {
-                                PostCard(row.post, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
+                                SwipePostCard(row.post, row.first, row.last, onClick = { viewing = row.post }, onEdit = { editing = row.post; formOpen = true }, onDelete = { deleting = row.post })
                             }
                         }
                     }
@@ -275,8 +281,8 @@ private fun DateHeader(date: LocalDate) {
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Text(
             DateTimes.formatWeekdayDate(date, locale),
-            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.titleSmallEmphasized, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 8.dp),
         )
     }
 }
@@ -287,35 +293,76 @@ private fun DetailTile(label: String, value: String, modifier: Modifier = Modifi
         Row(Modifier.padding(start = 20.dp, end = if (onCopy != null) 8.dp else 20.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = if (big) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
+                Text(value, style = if (big) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.titleMediumEmphasized)
             }
             if (onCopy != null) IconButton(onClick = onCopy) { LIcon(R.drawable.ic_copy, size = 20.dp, contentDescription = stringResource(R.string.common_copy)) }
         }
     }
 }
 
+/** Hình dạng thẻ theo kiểu segmented list: đầu và cuối nhóm bo lớn, thẻ giữa bo nhỏ. */
+private fun postCardShape(first: Boolean, last: Boolean): RoundedCornerShape {
+    val big = 24.dp
+    val small = 6.dp
+    return RoundedCornerShape(
+        topStart = if (first) big else small, topEnd = if (first) big else small,
+        bottomStart = if (last) big else small, bottomEnd = if (last) big else small,
+    )
+}
+
 /**
- * Thẻ nhật ký hiển thị ĐẦY ĐỦ dữ liệu (thời lượng, ngày giờ, mô tả không bị cắt). Nút sửa/xóa nằm ngay trong thẻ vì cử chỉ
- * vuốt ngang đã dành để chuyển màn hình.
+ * Thẻ nhật ký vuốt được: vuốt phải để sửa (mở form ngay, không hỏi xác nhận), vuốt trái để xóa (có hộp thoại xác nhận).
+ * Sau khi vuốt thẻ luôn bật về chỗ cũ. Vuốt ngang trên thẻ dành cho thẻ; vuốt ở vùng trống vẫn chuyển màn hình.
  */
 @Composable
-private fun PostCard(post: StreakPost, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun SwipePostCard(post: StreakPost, first: Boolean, last: Boolean, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
-            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(post.duration, style = MaterialTheme.typography.titleMedium)
+    val shape = postCardShape(first, last)
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { target ->
+            when (target) {
+                SwipeToDismissBoxValue.StartToEnd -> onEdit()
+                SwipeToDismissBoxValue.EndToStart -> onDelete()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            false
+        },
+    )
+    SwipeToDismissBox(
+        state = state,
+        modifier = Modifier.clip(shape),
+        backgroundContent = {
+            val dir = state.dismissDirection
+            val editing = dir == SwipeToDismissBoxValue.StartToEnd
+            val deleting = dir == SwipeToDismissBoxValue.EndToStart
+            val bg = when { editing -> cs.primaryContainer; deleting -> cs.errorContainer; else -> cs.surfaceContainerLow }
+            val fg = when { editing -> cs.onPrimaryContainer; deleting -> cs.onErrorContainer; else -> cs.onSurfaceVariant }
+            Box(
+                Modifier.fillMaxSize().background(bg).padding(horizontal = 24.dp),
+                contentAlignment = if (deleting) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
+                if (editing) LIcon(R.drawable.ic_pencil, tint = fg)
+                if (deleting) LIcon(R.drawable.ic_trash_2, tint = fg)
+            }
+        },
+    ) { PostCard(post, shape, onClick) }
+}
+
+/** Thẻ hiển thị ĐẦY ĐỦ dữ liệu (thời lượng, ngày giờ, mô tả không bị cắt). */
+@Composable
+private fun PostCard(post: StreakPost, shape: RoundedCornerShape, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Surface(onClick = onClick, shape = shape, color = cs.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(post.duration, style = MaterialTheme.typography.titleMediumEmphasized)
                     Text("${DateTimes.formatDateOnly(post.postDate)} · ${post.postTime.take(5)}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
                 PeriodChip(DateTimes.getPeriodOfDay(post.postTime))
             }
             if (!post.description.isNullOrBlank()) {
-                Text(post.description, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, end = 8.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = onEdit) { LIcon(R.drawable.ic_pencil, size = 20.dp, tint = cs.primary, contentDescription = stringResource(R.string.common_edit)) }
-                IconButton(onClick = onDelete) { LIcon(R.drawable.ic_trash_2, size = 20.dp, tint = cs.error, contentDescription = stringResource(R.string.common_delete)) }
+                Text(post.description, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -371,7 +418,6 @@ private fun PostFormSheet(initial: StreakPost?, onDismiss: () -> Unit, onSubmit:
         )
     }
     var errors by remember { mutableStateOf<Map<FormField, com.minhtrong67.streaklogger.core.FieldError>>(emptyMap()) }
-    var pending by remember { mutableStateOf<com.minhtrong67.streaklogger.core.PostInput?>(null) }
 
     FormSheet(
         title = stringResource(if (initial != null) R.string.streak_post_edit_title else R.string.streak_post_add_title),
@@ -390,7 +436,7 @@ private fun PostFormSheet(initial: StreakPost?, onDismiss: () -> Unit, onSubmit:
                     )
                     errors = result.errors
                     if (result.isValid) {
-                        if (initial != null) pending = result.values else { onSubmit(null, result.values); onDismiss() }
+                        onSubmit(initial?.id, result.values); onDismiss()
                     }
                 },
             )
@@ -417,18 +463,6 @@ private fun PostFormSheet(initial: StreakPost?, onDismiss: () -> Unit, onSubmit:
             supportingText = { Text(fieldErrorText(errors[FormField.DESCRIPTION]) ?: "${description.length}/${Validation.DESCRIPTION_MAX}") },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
-        )
-    }
-
-    pending?.let { values ->
-        ConfirmDialog(
-            title = stringResource(R.string.common_update_confirm_title),
-            body = stringResource(R.string.common_update_confirm_body),
-            confirmLabel = stringResource(R.string.common_update),
-            confirmIcon = R.drawable.ic_save,
-            tone = DialogTone.PRIMARY,
-            onConfirm = { onSubmit(initial?.id, values); onDismiss() },
-            onDismiss = { pending = null },
         )
     }
 }

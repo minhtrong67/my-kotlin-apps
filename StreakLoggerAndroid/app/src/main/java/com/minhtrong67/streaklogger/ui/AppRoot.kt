@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -102,6 +102,7 @@ private enum class Tab(val short: Int, val icon: Int) {
     SETTINGS(R.string.nav_short_settings, R.drawable.ic_settings),
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MainShell(user: SessionUser, settings: AppSettings, session: SessionViewModel) {
     val context = LocalContext.current
@@ -151,12 +152,11 @@ private fun MainShell(user: SessionUser, settings: AppSettings, session: Session
                         }
                     }
                 }
-                NavigationBar {
+                ShortNavigationBar {
                     Tab.entries.forEachIndexed { i, t ->
-                        NavigationBarItem(
+                        ShortNavigationBarItem(
                             selected = tabIndex == i, onClick = { scope.launch { pagerState.animateScrollToPage(i) } },
                             icon = { LIcon(t.icon) }, label = { Text(stringResource(t.short), maxLines = 1) },
-                            alwaysShowLabel = true,
                         )
                     }
                 }
