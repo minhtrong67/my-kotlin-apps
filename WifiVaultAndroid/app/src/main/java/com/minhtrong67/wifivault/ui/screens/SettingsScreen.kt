@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -139,12 +140,11 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSettings, vault: VaultUi) {
+fun SettingsScreen(vm: AppViewModel, user: AuthState.SignedIn, settings: AppSettings, vault: VaultUi, listState: LazyListState = rememberLazyListState()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = MaterialTheme.colorScheme
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    val listState = rememberLazyListState()
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 2 } }
 
     var lang by remember { mutableStateOf(currentLang()) }

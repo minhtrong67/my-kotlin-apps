@@ -12,8 +12,11 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +27,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SmallFloatingActionButton
@@ -37,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -124,5 +129,13 @@ fun <T> DropdownField(
                 )
             }
         }
+    }
+}
+
+/** Trạng thái đang tải kiểu Material 3 Expressive: LoadingIndicator (hình khối biến đổi liên tục) ở giữa vùng nội dung */
+@Composable
+fun LoadingBox(modifier: Modifier = Modifier, minHeight: androidx.compose.ui.unit.Dp = 220.dp) {
+    Box(modifier.fillMaxWidth().padding(vertical = 24.dp).heightIn(min = minHeight), contentAlignment = Alignment.Center) {
+        LoadingIndicator(Modifier.size(64.dp))
     }
 }

@@ -44,9 +44,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.minhtrong67.wifivault.ui.screens.BrandSplash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -70,24 +74,33 @@ import com.minhtrong67.wifivault.ui.theme.resolveDarkTheme
 @Composable
 fun WifiVaultApp(vm: AppViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val s = settings ?: return // splash screen vẫn che trong lúc đọc cài đặt
+    val s = settings ?: return // splash hệ thống vẫn che trong lúc đọc cài đặt
     WifiVaultTheme(s) {
         SystemBarsEffect(resolveDarkTheme(s.themeMode))
         val auth by vm.authState.collectAsStateWithLifecycle()
         var lastUser by remember { mutableStateOf<AuthState.SignedIn?>(null) }
         (auth as? AuthState.SignedIn)?.let { lastUser = it }
-        val phase = when (auth) { AuthState.Loading -> 0; AuthState.SignedOut -> 1; is AuthState.SignedIn -> 2 }
+
+        // Splash thương hiệu hiện tối thiểu một khoảng ngắn → không bị chớp rồi biến mất khi đăng nhập xong quá nhanh
+        // rememberSaveable: đổi ngôn ngữ / xoay màn hình (activity dựng lại) không hiện lại splash
+        var splashDone by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) { if (!splashDone) { delay(800); splashDone = true } }
+        val phase = when {
+            auth is AuthState.Loading || !splashDone -> 0
+            auth is AuthState.SignedOut -> 1
+            else -> 2
+        }
 
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             AnimatedContent(
                 targetState = phase,
-                transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(200)) },
+                transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) },
                 label = "auth",
             ) { p ->
                 when (p) {
+                    0 -> BrandSplash()
                     1 -> LoginScreen(events = vm.events, onSignIn = { vm.signIn(it) })
-                    2 -> lastUser?.let { MainScaffold(vm, it, s) }
-                    else -> Box(Modifier.fillMaxSize())
+                    else -> lastUser?.let { MainScaffold(vm, it, s) }
                 }
             }
         }
@@ -128,6 +141,11 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
     // Chỉ lấy trang khởi động một lần: đổi cài đặt "Trang khởi động" không được đẩy người dùng ra khỏi màn Cài đặt
     val startPage = remember { Tabs.indexOfFirst { it.route == settings.startPage.route }.coerceAtLeast(0) }
     val pager = rememberPagerState(initialPage = startPage) { Tabs.size }
+    // Trạng thái cuộn của từng tab nằm ở đây nên vẫn được giữ khi trang bị giải phóng (không phải dựng cả 5 trang lúc mở app)
+    val wifiList = rememberLazyListState()
+    val catList = rememberLazyListState()
+    val statsList = rememberLazyListState()
+    val settingsList = rememberLazyListState()
     fun go(page: Int) { scope.launch { pager.animateScrollToPage(page) } }
 
     LaunchedEffect(Unit) {
@@ -157,11 +175,11 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
             }
         },
     ) { pad ->
-        // Vuốt ngang để chuyển màn hình; giữ sẵn tất cả trang nên vị trí cuộn không bị mất
+        // Vuốt ngang để chuyển màn hình; chỉ dựng trang hiện tại + trang kế bên (nhẹ hơn nhiều lúc khởi động)
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()),
-            beyondViewportPageCount = Tabs.size - 1,
+            beyondViewportPageCount = 1,
             key = { Tabs[it].route },
         ) { page ->
             when (Tabs[page].route) {
@@ -170,10 +188,10 @@ private fun MainScaffold(vm: AppViewModel, user: AuthState.SignedIn, settings: A
                     onSeeAll = { go(1) },
                     onOpenWifi = { name -> vm.updateFilters { it.copy(query = name, category = "") }; go(1) },
                 )
-                "wifi" -> WifiScreen(vm, vault, filters)
-                "categories" -> CategoriesScreen(vm, vault)
-                "stats" -> StatsScreen(vm, vault)
-                else -> SettingsScreen(vm, user, settings, vault)
+                "wifi" -> WifiScreen(vm, vault, filters, wifiList)
+                "categories" -> CategoriesScreen(vm, vault, catList)
+                "stats" -> StatsScreen(vm, vault, statsList)
+                else -> SettingsScreen(vm, user, settings, vault, settingsList)
             }
         }
     }

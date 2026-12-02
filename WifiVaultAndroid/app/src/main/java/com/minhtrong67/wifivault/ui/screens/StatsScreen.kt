@@ -29,7 +29,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.Dp
+import com.minhtrong67.wifivault.ui.components.LoadingBox
+import com.minhtrong67.wifivault.util.copySecret
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -106,12 +111,12 @@ private class Slice(val name: String, val count: Int, val color: Color)
 /** Thống kê: số liệu, danh mục nhiều/ít wifi nhất, biểu đồ tròn có nhãn và % */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(vm: AppViewModel, vault: VaultUi) {
+fun StatsScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rememberLazyListState()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = MaterialTheme.colorScheme
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    val listState = rememberLazyListState()
+    var openCategory by remember { mutableStateOf<String?>(null) }
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
     var menu by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<ExportRequest?>(null) }
@@ -163,14 +168,7 @@ fun StatsScreen(vm: AppViewModel, vault: VaultUi) {
         ) {
             item {
                 if (vault.loading) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        repeat(2) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Skeleton(Modifier.weight(1f).height(140.dp), RoundedCornerShape(32.dp))
-                                Skeleton(Modifier.weight(1f).height(140.dp), RoundedCornerShape(32.dp))
-                            }
-                        }
-                    }
+                    LoadingBox(minHeight = 260.dp)
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -200,20 +198,39 @@ fun StatsScreen(vm: AppViewModel, vault: VaultUi) {
                             Column(Modifier.padding(20.dp)) {
                                 Text(stringResource(R.string.stats_ratio_title), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
-                                DonutChart(colored, total, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 340.dp).fillMaxWidth())
+                                DonutChart(colored, total, Modifier.align(Alignment.CenterHorizontally).widthIn(max = 380.dp).fillMaxWidth().height(250.dp))
                             }
                         }
                     }
                     item {
                         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = s.surfaceContainerLow) {
-                            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                colored.forEach { LegendRow(it, total) }
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    stringResource(R.string.stats_tap_hint), style = MaterialTheme.typography.labelMedium,
+                                    color = s.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                                )
+                                val maxCount = colored.maxOf { it.count }
+                                colored.forEach { sl -> LegendRow(sl, total, maxCount, onClick = { openCategory = sl.name }) }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    openCategory?.let { cat ->
+        val items = remember(vault.wifis, cat) { vault.wifis.filter { it.category == cat }.sortedBy { it.name.lowercase() } }
+        CategoryWifiSheet(
+            name = cat,
+            wifis = items,
+            accent = rememberAccent(vault.accentOf(cat)),
+            onCopy = { w ->
+                copySecret(context, w.password)
+                if (android.os.Build.VERSION.SDK_INT < 33) vm.notify(R.string.wifi_toast_copied)
+            },
+            onDismiss = { openCategory = null },
+        )
     }
 }
 
@@ -249,28 +266,33 @@ private fun HighlightCard(
     }
 }
 
-/** Dòng chú thích: chấm màu, tên, số lượng · % và thanh tiến trình */
+/** Dòng chú thích (chạm để xem wifi trong danh mục): chấm màu, tên, số lượng · % và thanh tiến trình Expressive */
 @Composable
-private fun LegendRow(slice: Slice, total: Int) {
+private fun LegendRow(slice: Slice, total: Int, maxCount: Int, onClick: () -> Unit) {
     val share = slice.count.toFloat() / total
-    val animated by animateFloatAsState(share, tween(700, easing = FastOutSlowInEasing), label = "bar")
+    // Độ dài thanh tính theo danh mục lớn nhất (= 100% chiều rộng) để thanh ngắn vẫn đủ dài cho ít nhất một nhịp sóng
+    val relative = slice.count.toFloat() / maxCount
+    val animated by animateFloatAsState(relative, tween(700, easing = FastOutSlowInEasing), label = "bar")
     val s = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).background(slice.color, CircleShape))
             Spacer(Modifier.width(10.dp))
-            Text(slice.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(
-                "${slice.count} · ${(share * 100).roundToInt()}%",
-                style = MaterialTheme.typography.labelLarge, color = s.onSurfaceVariant,
-            )
+            Text(slice.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("${slice.count} · ${(share * 100).roundToInt()}%", style = MaterialTheme.typography.labelLarge, color = s.onSurfaceVariant)
         }
-        // Thanh tiến trình gợn sóng (Wavy) của Material 3 Expressive
+        // Thanh tiến trình gợn sóng (Wavy) của M3E: MỌI thanh đều gợn sóng, cùng biên độ và bước sóng nên nhìn đồng đều
         LinearWavyProgressIndicator(
             progress = { animated },
             modifier = Modifier.fillMaxWidth(),
             color = slice.color,
             trackColor = s.surfaceContainerHighest,
+            amplitude = { 1f },
+            wavelength = 20.dp,
+            waveSpeed = 10.dp,
         )
     }
 }
@@ -287,10 +309,10 @@ private fun DonutChart(slices: List<Slice>, total: Int, modifier: Modifier = Mod
     val pctStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold)
     val nameStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = onSurface)
 
-    Box(modifier.aspectRatio(1.05f), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val margin = 62.dp.toPx() // chừa chỗ cho nhãn bên ngoài
-            val outer = size.minDimension / 2f - margin
+            val margin = 70.dp.toPx() // chừa chỗ hai bên cho nhãn tên danh mục
+            val outer = minOf(size.width / 2f - margin, size.height / 2f - 28.dp.toPx()).coerceAtLeast(48.dp.toPx())
             val stroke = outer * 0.5f
             val radius = outer - stroke / 2f
             val center = Offset(size.width / 2f, size.height / 2f)
@@ -317,7 +339,7 @@ private fun DonutChart(slices: List<Slice>, total: Int, modifier: Modifier = Mod
                     if (share >= 0.05f) { // tên danh mục ngoài vòng
                         val label = measurer.measure(
                             sl.name, nameStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
-                            constraints = Constraints(maxWidth = (margin * 1.15f).toInt()),
+                            constraints = Constraints(maxWidth = (margin - 8.dp.toPx()).toInt()),
                         )
                         val a = Offset(center.x + dx * (outer + 8.dp.toPx()), center.y + dy * (outer + 8.dp.toPx()))
                         val x = (if (dx >= 0f) a.x else a.x - label.size.width).coerceIn(0f, size.width - label.size.width)

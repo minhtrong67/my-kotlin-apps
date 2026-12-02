@@ -167,4 +167,7 @@
     <string name="auth_feat_sync">Đồng bộ realtime</string>
     <string name="auth_feat_offline">Dùng khi offline</string>
     <string name="auth_feat_private">Riêng tư</string>
+    <string name="auth_welcome">Chào mừng bạn</string>
+    <string name="stats_tap_hint">Chạm vào danh mục để xem wifi</string>
+    <string name="stats_sheet_empty">Danh mục này chưa có wifi</string>
 </resources>

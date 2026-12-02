@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.minhtrong67.wifivault.ui.components.LoadingBox
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
@@ -78,11 +80,10 @@ private class FormTarget(val wifi: Wifi?)
 /** Quản lý wifi: tìm kiếm / lọc / sắp xếp, thêm - sửa - xoá */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WifiScreen(vm: AppViewModel, vault: VaultUi, filters: WifiFilters) {
+fun WifiScreen(vm: AppViewModel, vault: VaultUi, filters: WifiFilters, listState: LazyListState = rememberLazyListState()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
     val collator = remember { Collator.getInstance() }
@@ -194,7 +195,7 @@ fun WifiScreen(vm: AppViewModel, vault: VaultUi, filters: WifiFilters) {
                 }
             }
             when {
-                vault.loading -> items(5, key = { "sk$it" }) { Skeleton(Modifier.fillMaxWidth().height(132.dp), RoundedCornerShape(28.dp)) }
+                vault.loading -> item(key = "loading") { LoadingBox() }
                 list.isEmpty() -> item(key = "empty") {
                     EmptyState(Icons.Outlined.WifiOff, stringResource(R.string.wifi_empty_title), stringResource(R.string.wifi_empty_hint))
                 }

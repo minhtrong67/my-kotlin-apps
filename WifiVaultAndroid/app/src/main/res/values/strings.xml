@@ -167,4 +167,7 @@
     <string name="auth_feat_sync">Real-time sync</string>
     <string name="auth_feat_offline">Works offline</string>
     <string name="auth_feat_private">Private to you</string>
+    <string name="auth_welcome">Welcome</string>
+    <string name="stats_tap_hint">Tap a category to see its wifi</string>
+    <string name="stats_sheet_empty">No wifi in this category</string>
 </resources>

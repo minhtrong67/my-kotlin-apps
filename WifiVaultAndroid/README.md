@@ -31,7 +31,7 @@ across phone and browser — with offline support built in.
 | **Home** | Greeting, live counters, recently added networks |
 | **Wifi** | Search, category filter, 5 sort modes, add, show / hide and copy password, **swipe right to edit, swipe left to delete** (delete asks for confirmation) |
 | **Categories** | Add, search, **swipe right to rename** (updates related wifi), **swipe left to delete** (blocked while in use) |
-| **Statistics** | Totals, category with the most and fewest wifi, labeled donut chart with percentages, wavy progress legend, **PDF / PNG report export** |
+| **Statistics** | Totals, category with the most and fewest wifi, labeled donut chart with percentages, wavy progress legend (**tap a category to list its wifi in a bottom sheet**), **PDF / PNG report export** |
 | **Settings** | Light / dark / auto, 12 theme colors + Dynamic Color (Android 12+), text size, language (Auto / Vietnamese / English), start page, **export / import all data (CSV or JSON)**, reset |
 | **Navigation** | Swipe left / right between screens (on list items the swipe edits / deletes instead), or tap the navigation bar |
 | **Offline** | Firestore offline cache — writes appear instantly and sync when back online |
@@ -43,7 +43,9 @@ Built on `androidx.compose.material3:material3:1.5.0`:
 - `MaterialExpressiveTheme` with `MotionScheme.expressive()` (spring physics)
 - `MaterialShapes` (cookie / sunny / clover) for badges and decorations
 - Emphasized typography, `ShortNavigationBar`, connected button groups (`ToggleButton`), `ButtonDefaults.shapes()` press-morphing buttons
-- `LoadingIndicator` and `LinearWavyProgressIndicator`
+- `LoadingIndicator` (splash and loading states) and `LinearWavyProgressIndicator`
+- System font (`FontFamily.Default`) for all text, so the app follows the font chosen on the device
+- Branded splash: system splash with the logo, then a Compose splash with the logo and `LoadingIndicator`
 - Color palettes generated with `PaletteStyle.Expressive` ([MaterialKolor](https://github.com/jordond/MaterialKolor))
 - Adaptive launcher icon (with monochrome layer for themed icons)
 

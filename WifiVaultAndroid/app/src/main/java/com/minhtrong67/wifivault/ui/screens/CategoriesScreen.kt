@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.minhtrong67.wifivault.ui.components.LoadingBox
+import com.minhtrong67.wifivault.ui.components.AppDialog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -77,9 +80,8 @@ private class CatDialog(val cat: Category?)
 /** Quản lý danh mục: thêm, đổi tên (vuốt phải), xoá (vuốt trái) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
+fun CategoriesScreen(vm: AppViewModel, vault: VaultUi, listState: LazyListState = rememberLazyListState()) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
-    val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val collator = remember { Collator.getInstance() }
     val scope = rememberCoroutineScope()
@@ -134,7 +136,7 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
                 )
             }
             when {
-                vault.loading -> items(5, key = { "sk$it" }) { Skeleton(Modifier.fillMaxWidth().height(80.dp), RoundedCornerShape(28.dp)) }
+                vault.loading -> item(key = "loading") { LoadingBox() }
                 vault.categories.isEmpty() -> item(key = "empty") {
                     EmptyState(Icons.Outlined.Sell, stringResource(R.string.cat_title), stringResource(R.string.cat_empty_hint))
                 }
@@ -185,23 +187,24 @@ fun CategoriesScreen(vm: AppViewModel, vault: VaultUi) {
             if (d.cat == null) vm.addCategory(n) else if (n != d.cat.name) vm.renameCategory(d.cat, n)
             dialog = null
         }
-        AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(stringResource(if (d.cat == null) R.string.cat_add else R.string.cat_rename_title)) },
-            text = {
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it; error = null },
-                    label = { Text(stringResource(R.string.cat_name)) },
-                    isError = error != null,
-                    supportingText = { Text(error?.resolve() ?: "${name.length}/${Limits.CATEGORY}") },
-                    singleLine = true, shape = MaterialTheme.shapes.large,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
-                )
-            },
-            confirmButton = { Button({ submit() }) { Text(stringResource(R.string.common_save)) } },
-            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel)) } },
-        )
+        AppDialog(
+            title = stringResource(if (d.cat == null) R.string.cat_add else R.string.cat_rename_title),
+            confirmText = stringResource(R.string.common_save),
+            icon = if (d.cat == null) Icons.Outlined.Add else Icons.Outlined.Edit,
+            onConfirm = { submit() },
+            onDismiss = { dialog = null },
+        ) {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it; error = null },
+                label = { Text(stringResource(R.string.cat_name)) },
+                isError = error != null,
+                supportingText = { Text(error?.resolve() ?: "${name.length}/${Limits.CATEGORY}") },
+                singleLine = true, shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }),
+            )
+        }
     }
 
     toDelete?.let { c ->

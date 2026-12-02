@@ -36,7 +36,7 @@ import com.minhtrong67.wifivault.data.AuthState
 import com.minhtrong67.wifivault.data.VaultUi
 import com.minhtrong67.wifivault.ui.components.CategoryChip
 import com.minhtrong67.wifivault.ui.components.ShapeBadge
-import com.minhtrong67.wifivault.ui.components.Skeleton
+import com.minhtrong67.wifivault.ui.components.LoadingBox
 import com.minhtrong67.wifivault.ui.components.StatCard
 import com.minhtrong67.wifivault.ui.components.animatedCount
 import com.minhtrong67.wifivault.ui.theme.CookieShape
@@ -68,10 +68,7 @@ fun HomeScreen(user: AuthState.SignedIn, vault: VaultUi, onSeeAll: () -> Unit, o
         }
         item {
             if (vault.loading) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Skeleton(Modifier.weight(1f).height(168.dp), RoundedCornerShape(32.dp))
-                    Skeleton(Modifier.weight(1f).height(168.dp), RoundedCornerShape(32.dp))
-                }
+                LoadingBox(minHeight = 120.dp)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatCard(
@@ -99,7 +96,7 @@ fun HomeScreen(user: AuthState.SignedIn, vault: VaultUi, onSeeAll: () -> Unit, o
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = s.surfaceContainerLow) {
                 Column {
                     when {
-                        vault.loading -> repeat(3) { Skeleton(Modifier.padding(12.dp).fillMaxWidth().height(52.dp), RoundedCornerShape(16.dp)) }
+                        vault.loading -> LoadingBox(minHeight = 120.dp)
                         recent.isEmpty() -> Text(
                             stringResource(R.string.home_empty), style = MaterialTheme.typography.bodyMedium,
                             color = s.onSurfaceVariant, modifier = Modifier.padding(32.dp),
