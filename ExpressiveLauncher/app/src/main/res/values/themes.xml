@@ -1,0 +1,10 @@
+<resources>
+    <!-- Nền trong suốt + hiện hình nền hệ thống; Compose tự vẽ phần còn lại -->
+    <style name="Theme.ExpressiveLauncher" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
